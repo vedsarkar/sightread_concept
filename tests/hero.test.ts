@@ -55,3 +55,9 @@ test('Missing key inference prefers simple diatonic spellings and skips sparse d
   ).toBe('D')
   expect(inferKey([attack(0, 1)])).toBeUndefined()
 })
+
+test('fast passages keep two noteheads of space per sixteenth', () => {
+  const song = fixture([attack(0, 0.25), attack(0.25, 0.25)])
+  song.bpms[0].bpm = 160
+  expect(buildHeroScore(song, hands, 'both').spacing / 4).toBeGreaterThanOrEqual(44)
+})

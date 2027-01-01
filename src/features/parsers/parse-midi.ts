@@ -165,7 +165,10 @@ export default function parseMidi(midiData: Uint8Array): Song {
   }
   // MIDI files often emit keysig=0 ("C") even when the score's key is unknown.
   // Treat C as unknown unless it passes the "all white keys" heuristic below.
-  if (keySignature === 'C') {
+  if (keySignatureEvents.length && keySignatureEvents.every((event) => event.ticks > 0)) {
+    // A later key change does not apply to the opening measures.
+    keySignature = undefined
+  } else if (keySignature === 'C') {
     keySignature = undefined
   }
   if (!keySignature) {

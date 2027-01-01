@@ -302,12 +302,15 @@ export function renderSheetVis(state: GivenState, score: HeroScore) {
   const w = width / scale,
     h = height / scale
   const key = getKeyDetails(state.keySignature)
-  const meter = state.timeSignature ?? { numerator: 4, denominator: 4 }
-  const timeX = 79 + key.notes.length * space
+  const meter =
+    score.quarter(state.time) < score.bars[0].end
+      ? player.getTimeSignatureForTime(player.getCountdownTimeReference_(0))
+      : (state.timeSignature ?? { numerator: 4, denominator: 4 })
+  const timeX = Math.max(134, 79 + key.notes.length * space)
   const clip = timeX + 38
-  const cursor = Math.max(clip + 17, Math.min(314, w * 0.23))
+  const cursor = Math.max(clip + 17, Math.min(330, w * 0.23))
   const gap = both ? (meter.numerator === 3 ? 196 : 161) : 0
-  const start = h * 0.5 - gap / 2 - 34 - (both ? (gap - 140) / 1.6 : 25)
+  const start = h * 0.5 - gap / 2 - 34 - (both ? -20 : 25)
   const bottom = start + gap + 68
   const remaining = player.visualCountdown(state.time)
   const countWidth = Math.min(
@@ -316,7 +319,7 @@ export function renderSheetVis(state: GivenState, score: HeroScore) {
   )
   const origin = cursor + countWidth - score.quarter(state.time) * score.spacing
   const startX = 17
-  const line = dark ? '#575653' : '#cecdc3'
+  const line = dark ? '#575653' : '#b7b6ae'
   for (const [i, side] of score.sides.entries()) {
     const top = start + gap * i
     for (let n = 0; n < 5; n++) stroke(ctx, startX, top + n * space, w, top + n * space, line, 2)

@@ -90,7 +90,11 @@ export function getDefaultSongSettings(song?: Song): SongConfig {
     return songConfig
   }
 
-  if (!song.keySignature) songConfig.keySignature = inferKey(song.notes)
+  if (!song.keySignature) {
+    const opening = song.notes.filter((note) => note.measure <= 32)
+    songConfig.keySignature =
+      (opening.length >= 48 ? inferKey(opening) : undefined) ?? inferKey(song.notes)
+  }
   const { left, right } = inferHands(song)
   const tracks: { [id: number]: TrackSetting } = mapValues(song.tracks, (track, trackId) => {
     const id = parseInt(trackId)

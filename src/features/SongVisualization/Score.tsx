@@ -95,16 +95,21 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
   const marker = useRef<HTMLDivElement>(null)
   const [page, setPage] = useState(0)
   const [failed, setFailed] = useState(false)
-  const cols = Math.max(1, Math.floor(width / 320))
-  const rows = Math.max(1, Math.floor(height / 240))
+  const margin = Math.max(18, Math.min(width * 0.078, (width - 620) / 2))
+  const usable = width - 2 * margin
+  const cols = Math.max(1, Math.floor(usable / (config.noteLabels !== 'none' ? 290 : 180)))
+  const rows = Math.max(1, Math.floor(height / 334))
   const count = cols * rows
   const byBar = useMemo(() => Map.groupBy(song.notes, (n) => n.measure), [song])
   useEffect(() => {
     const root = host.current
     if (!root || !width || !height || !song.measures.length) return
     root.replaceChildren()
-    const w = width / cols
-    const h = Math.min(305, height / rows)
+    const pickup = player.getCountdownTimeReference_(0)
+    const header = cols > 1 ? 48 : 0
+    const cell = (usable - header) / cols
+    const h = Math.min(356, height / rows)
+    const gap = Math.max(96, Math.min(148, h - 165))
     const bounds: { left: number; right: number; top: number; bar: SongMeasure }[] = []
     try {
       const renderer = new Renderer(root, Renderer.Backends.SVG)
@@ -116,21 +121,24 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
       )
       song.measures.slice(page * count, (page + 1) * count).forEach((bar, index) => {
         const col = index % cols
-        const x = col * w + 12,
-          y = Math.floor(index / cols) * h + 12
+        const w = cell + (col ? 0 : header)
+        const x = margin + col * cell + (col ? header : 0),
+          y = Math.floor(index / cols) * h + Math.max(8, (h - gap - 106) / 2)
         const signature =
-          song.timeSignatures?.findLast((s) => s.time <= bar.time) ?? song.timeSignature
+          song.timeSignatures?.findLast((s) => s.time <= Math.max(pickup, bar.time)) ??
+          song.timeSignature
         const notes = byBar.get(bar.number) ?? []
-        const staves = [new Stave(x, y, w - 24), new Stave(x, y + 102, w - 24)]
+        const staves = [new Stave(x, y, w), new Stave(x, y + gap, w)]
         const voices = staves.map((stave, i) => {
           const clef = i === 0 ? 'treble' : 'bass'
           if (!col) stave.addClef(clef).addKeySignature(key)
           if (
             signature &&
-            (bar.number === 1 || song.timeSignatures?.some((s) => s.time === bar.time))
+            (bar.number === 1 ||
+              (bar.time > pickup && song.timeSignatures?.some((s) => s.time === bar.time)))
           )
             stave.addTimeSignature(signature.numerator + '/' + signature.denominator)
-          if (!i) stave.setMeasure(bar.number)
+          if (!i && !col && index + page * count > 0) stave.setMeasure(bar.number)
           stave.setContext(context).draw()
           return notation(
             song,
@@ -147,9 +155,11 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
             config,
           )
         })
+        if (!col)
+          new StaveConnector(staves[0], staves[1]).setType('brace').setContext(context).draw()
         new StaveConnector(staves[0], staves[1]).setType('singleLeft').setContext(context).draw()
         const left = Math.max(...staves.map((s) => s.getNoteStartX()))
-        const right = x + w - 34
+        const right = x + w - 8
         voices.forEach((v) => Accidental.applyAccidentals([v], key))
         const beams = voices.flatMap((v) => Beam.generateBeams(v.getTickables() as StaveNote[]))
         const formatter = new Formatter()
@@ -160,7 +170,12 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
           v.draw(context, staves[i])
         })
         beams.forEach((b) => b.setContext(context).draw())
-        bounds.push({ left, right, top: y, bar })
+        bounds.push({
+          left: voices[0].getTickables()[0]?.getAbsoluteX() ?? left,
+          right,
+          top: y,
+          bar,
+        })
       })
       setFailed(false)
     } catch (error) {
@@ -173,7 +188,9 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
       const rect = root!.getBoundingClientRect()
       const x = e.clientX - rect.left,
         y = e.clientY - rect.top
-      const position = bounds[Math.floor(y / h) * cols + Math.floor(x / w)]
+      if (x < margin || x >= width - margin || y >= rows * h) return
+      const position =
+        bounds[Math.floor(y / h) * cols + Math.max(0, Math.floor((x - margin - header) / cell))]
       if (position)
         player.seek(
           Math.min(
@@ -196,11 +213,12 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
       const box = bounds[index % count]
       if (box && marker.current) {
         const ratio = Math.min(1, Math.max(0, (time - box.bar.time) / box.bar.duration))
+        marker.current.style.height = gap + 64 + 'px'
         marker.current.style.transform =
           'translate(' +
-          (box.left + ratio * (box.right - box.left)) +
+          (box.left - 8 + ratio * (box.right - box.left)) +
           'px,' +
-          (box.top + 16) +
+          (box.top + 28) +
           'px)'
       }
       frame = requestAnimationFrame(update)
@@ -215,12 +233,12 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
   return (
     <div
       ref={measureRef}
-      className="absolute inset-0 overflow-hidden bg-white text-black"
+      className="absolute inset-0 overflow-hidden bg-[var(--paper)] text-black"
       aria-label="Score"
     >
-      <div className={height >= 280 ? 'cursor-crosshair' : ''} ref={host} />
+      <div className="cursor-crosshair dark:invert" ref={host} />
       {height >= 280 && song.measures.length > count && (
-        <div className="absolute right-4 bottom-1 flex gap-3 rounded-md bg-white/90 px-2 text-sm text-zinc-700">
+        <div className="absolute right-4 bottom-1 flex gap-3 rounded-md bg-[var(--paper)] px-2 text-sm text-[var(--ink)]">
           <button
             aria-label="Previous page"
             disabled={!page}
@@ -249,7 +267,7 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
       ) : (
         <div
           ref={marker}
-          className="pointer-events-none absolute top-0 left-0 h-48 w-0.5 bg-violet-500"
+          className="pointer-events-none absolute top-0 left-0 w-7 rounded-sm bg-violet-900/25"
         />
       )}
     </div>

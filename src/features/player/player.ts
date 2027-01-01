@@ -372,17 +372,11 @@ export class Player {
 
   getTimeSignatureForTime(time: number): { numerator: number; denominator: number } {
     const song = this.getSong()
-    const timeSignatures = song?.timeSignatures
-
-    if (timeSignatures && timeSignatures.length > 0) {
-      const index = timeSignatures.findIndex((sig) => sig.time > time) - 1
-      if (index >= 0) {
-        return timeSignatures[index]
-      }
-      return timeSignatures[0] ?? DEFAULT_TIME_SIGNATURE
-    }
-
-    return song?.timeSignature ?? DEFAULT_TIME_SIGNATURE
+    return (
+      song?.timeSignatures?.findLast((sig) => sig.time <= time) ??
+      song?.timeSignature ??
+      DEFAULT_TIME_SIGNATURE
+    )
   }
 
   getCountdownTimeReference_(time: number) {
@@ -758,7 +752,9 @@ export class Player {
   // Visual count-in in quarter notes. Audio and seeking stay on the original song clock.
   visualCountdown(time: number) {
     if (this.isPlaying() || !this.shouldCountdown(time)) return 0
-    const { numerator, denominator } = this.getTimeSignatureForTime(time)
+    const { numerator, denominator } = this.getTimeSignatureForTime(
+      this.getCountdownTimeReference_(time),
+    )
     const fraction = this.isCountingDown()
       ? Math.max(0, 1 - (performance.now() - this.countdownStart) / this.countdownDuration)
       : 1

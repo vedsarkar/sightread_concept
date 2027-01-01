@@ -149,6 +149,6 @@ export function buildHeroScore(song: Song, hands: HandSettings, hand: Hand): Her
         meter?.denominator === 8 && meter.numerator % 3 === 0,
       )
   })
-  const tempo = song.bpms[0]?.bpm || 120
-  return { bars, sides, quarter, spacing: Math.min(94, Math.max(70, 9400 / tempo)) }
+  // Keep sixteenths about two noteheads apart, even at fast tempos.
+  return { bars, sides, quarter, spacing: 181 }
 }
