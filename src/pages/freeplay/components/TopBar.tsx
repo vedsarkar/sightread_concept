@@ -30,8 +30,8 @@ export default function TopBar({
   const recordTooltip = isRecordingAudio ? 'Stop recording' : 'Start recording audio'
 
   return (
-    <div className="relative z-10 h-14 w-screen border-b border-[#20222a] bg-[#15161b] px-4">
-      <div className="flex h-full items-center gap-4 text-white">
+    <div className="relative z-10 h-14 w-screen overflow-x-auto border-b border-[#20222a] bg-[#15161b] px-4">
+      <div className="flex h-full items-center gap-2 text-white sm:gap-4">
         <ButtonWithTooltip tooltip="Back">
           <Link to="/">
             <ArrowLeft size={24} />
@@ -51,7 +51,7 @@ export default function TopBar({
           MIDI
         </PillActionButton>
         <PickInstrument
-          className="w-auto min-w-[160px]"
+          className="w-auto min-w-[110px] sm:min-w-[160px]"
           isLoading={isLoading}
           errorMessage={isError ? 'Error loading instruments' : undefined}
           value={value}

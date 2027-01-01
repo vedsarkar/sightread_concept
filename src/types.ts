@@ -11,7 +11,7 @@ export type DifficultyLabel =
   // "-" stands for Unknown
   | '-'
 
-export type SongSource = 'local' | 'builtin' | 'generated' | 'base64'
+export type SongSource = 'browser' | 'local' | 'builtin' | 'generated' | 'base64'
 export type Level = 'first-steps' | 'beginner' | 'intermediate' | 'proficient' | 'advanced'
 
 export type SongMetadata = {
@@ -19,6 +19,7 @@ export type SongMetadata = {
   file: string
   title: string
   composer?: string
+  style?: string
   level?: Level
   difficulty: number
   duration: number
@@ -89,7 +90,7 @@ export type Song = {
 }
 
 export type Clef = 'bass' | 'treble'
-export type VisualizationMode = 'falling-notes' | 'sheet'
+export type VisualizationMode = 'score' | 'falling-notes' | 'sheet'
 export type Hand = 'both' | 'left' | 'right' | 'none'
 export type SongConfig = {
   left: boolean

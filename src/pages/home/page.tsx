@@ -1,128 +1,108 @@
-import { AppBar, MarketingFooter, Sizer } from '@/components'
-import React from 'react'
+import { AppBar, MarketingFooter } from '@/components'
+import manifest from '@/manifest.json'
+import { ArrowRight, FileMusic, KeyboardMusic, Repeat2 } from 'lucide-react'
 import { Link } from 'react-router'
+import { LEVELS } from '../library/levels'
 import { FeaturedSongsPreview } from './FeaturedSongsPreview'
 
 export default function Home() {
   return (
-    <>
-      <div className="bg-background relative flex min-h-screen w-full flex-col text-white">
-        <AppBar />
-        <div className="bg-violet-600">
-          <div className="mx-auto w-full max-w-(--breakpoint-lg) px-6 py-10">
-            <div className="grid items-center gap-8 md:grid-cols-[1.1fr_0.9fr]">
-              <div className="flex flex-col gap-4 text-center md:text-left">
-                <h1 className="text-responsive-xxl font-bold">Your Piano Journey Begins Here</h1>
-                <h3 className="text-responsive-xl text-white/85">
-                  Plug in your keyboard and learn, right in your browser
-                </h3>
-                <div className="flex flex-wrap justify-center gap-3 md:justify-start">
-                  <Link to={'/library'}>
-                    <Button className="bg-white text-gray-900 shadow-sm hover:bg-violet-100 active:bg-violet-200 active:shadow-inner">
-                      Learn a song
-                    </Button>
-                  </Link>
-                  <Link to={'/freeplay'}>
-                    <Button className="border border-white/50 text-white hover:bg-white/10">
-                      Free play
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-              <div className="flex justify-center md:justify-end">
-                <div className="w-full rounded-2xl shadow-[0_18px_40px_rgba(17,24,39,0.35)]">
-                  <FeaturedSongsPreview className="w-full" />
-                </div>
-              </div>
+    <div className="site-surface min-h-screen bg-[#101115] text-zinc-100">
+      <AppBar />
+      <main className="mx-auto max-w-7xl px-5 py-12 md:px-10 lg:py-20">
+        <div className="grid items-center gap-10 lg:grid-cols-[2fr_3fr]">
+          <section>
+            <h1 className="text-5xl font-semibold tracking-tight text-balance lg:text-6xl">
+              Practice piano with sheet music.
+            </h1>
+            <p className="mt-6 max-w-md text-lg leading-relaxed text-zinc-300">
+              Follow the score, slow down a difficult passage or practice one hand at a time.
+              Connect a MIDI keyboard for feedback as you play.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-6">
+              <Link
+                className="inline-flex items-center gap-3 rounded-xl bg-violet-600 px-5 py-3 font-semibold text-white hover:bg-violet-500"
+                to="/library"
+              >
+                See Library <ArrowRight size={18} />
+              </Link>
+              <Link className="text-zinc-300 hover:text-white" to="/jam">
+                Or just play freely
+              </Link>
             </div>
+          </section>
+          <FeaturedSongsPreview />
+        </div>
+        <section className="my-16 border-y border-white/10 py-10">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-semibold">Built-in library</h2>
+            <Link className="text-violet-300" to="/library">
+              {manifest.length} pieces
+            </Link>
           </div>
-        </div>
-        <div className="bg-background">
-          <div className="mx-auto w-full max-w-(--breakpoint-lg) px-6 py-16">
-            <h3 className="text-lg font-semibold text-gray-900">Why Sightread</h3>
-            <p className="mt-2 text-sm text-gray-600">A few reasons to give it a try.</p>
-            <div className="mt-6 grid gap-4 md:grid-cols-3">
-              <div
-                className="glint-card rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
-                onMouseMove={(event) => {
-                  const rect = event.currentTarget.getBoundingClientRect()
-                  const x = event.clientX - rect.left
-                  const y = event.clientY - rect.top
-                  event.currentTarget.style.setProperty('--glint-x', `${x}px`)
-                  event.currentTarget.style.setProperty('--glint-y', `${y}px`)
-                }}
-              >
-                <h3 className="text-base font-semibold text-gray-900">Your Own Music</h3>
-                <p className="mt-2 text-sm text-gray-600">
-                  Works with any MIDI file. We'll automatically detect which track is for which
-                  hand.
-                </p>
-              </div>
-              <div
-                className="glint-card rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
-                onMouseMove={(event) => {
-                  const rect = event.currentTarget.getBoundingClientRect()
-                  const x = event.clientX - rect.left
-                  const y = event.clientY - rect.top
-                  event.currentTarget.style.setProperty('--glint-x', `${x}px`)
-                  event.currentTarget.style.setProperty('--glint-y', `${y}px`)
-                }}
-              >
-                <h3 className="text-base font-semibold text-gray-900">Learn at Your Own Pace</h3>
-                <p className="mt-2 text-sm text-gray-600">
-                  Tempo controls and Wait Mode let you slow down and focus on accuracy.
-                </p>
-              </div>
-              <div
-                className="glint-card rounded-lg border border-gray-200 bg-white p-4 shadow-sm"
-                onMouseMove={(event) => {
-                  const rect = event.currentTarget.getBoundingClientRect()
-                  const x = event.clientX - rect.left
-                  const y = event.clientY - rect.top
-                  event.currentTarget.style.setProperty('--glint-x', `${x}px`)
-                  event.currentTarget.style.setProperty('--glint-y', `${y}px`)
-                }}
-              >
-                <h3 className="text-base font-semibold text-gray-900">Multiple Modes</h3>
-                <p className="mt-2 text-sm text-gray-600">
-                  Falling Notes or Sheet Hero. Switch views to match how you learn.
-                </p>
-              </div>
-            </div>
+          <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {LEVELS.map(({ id, label }, i) => {
+              const items = manifest.filter((item) => item.level === id)
+              return (
+                <Link
+                  key={id}
+                  to={'/library/levels/' + id}
+                  className="rounded-xl border border-white/10 bg-[#1b1c22] p-4 hover:border-violet-400"
+                >
+                  <div className="mb-4 flex items-end gap-1">
+                    {LEVELS.map((l, j) => (
+                      <span
+                        key={l.id}
+                        className={
+                          j <= i ? 'w-1.5 rounded-sm bg-violet-400' : 'w-1.5 rounded-sm bg-white/10'
+                        }
+                        style={{ height: 8 + 4 * j }}
+                      />
+                    ))}
+                  </div>
+                  <h3 className="font-medium">{label}</h3>
+                  <p className="mt-1 text-sm text-zinc-400">
+                    {items.length} {items.length === 1 ? 'piece' : 'pieces'}
+                  </p>
+                </Link>
+              )
+            })}
           </div>
-        </div>
-        <div className="mt-auto">
-          <MarketingFooter />
-        </div>
-      </div>
-    </>
-  )
-}
-
-function Button({
-  children,
-  style,
-  className,
-}: {
-  children?: React.ReactNode
-  style?: React.CSSProperties
-  className?: string
-}) {
-  return (
-    <button
-      className={className}
-      style={{
-        transition: 'background-color 150ms',
-        cursor: 'pointer',
-        fontSize: 'clamp(0.875rem, 0.875rem + 0.35vw, 1.05rem)',
-        padding: '8px 16px',
-        borderRadius: 10,
-        fontWeight: 500,
-        minWidth: 'max-content',
-        ...style,
-      }}
-    >
-      {children}
-    </button>
+        </section>
+        <section className="grid gap-8 md:grid-cols-3">
+          <div>
+            <FileMusic className="mb-4 text-violet-400" />
+            <h2 className="text-xl font-semibold">Bring your own scores</h2>
+            <p className="my-3 text-zinc-400">
+              Import MIDI, MusicXML, MXL, ABC and LilyPond files in your browser.
+            </p>
+            <Link className="text-violet-300" to="/library/files">
+              My files →
+            </Link>
+          </div>
+          <div>
+            <Repeat2 className="mb-4 text-violet-400" />
+            <h2 className="text-xl font-semibold">Practice a passage</h2>
+            <p className="my-3 text-zinc-400">
+              Loop a few bars and compare your accuracy across attempts.
+            </p>
+            <Link className="text-violet-300" to="/play?source=builtin&id=ode-to-joy&mode=practice">
+              Try practice mode →
+            </Link>
+          </div>
+          <div>
+            <KeyboardMusic className="mb-4 text-violet-400" />
+            <h2 className="text-xl font-semibold">Play together</h2>
+            <p className="my-3 text-zinc-400">
+              Choose an instrument, play solo or invite another pianist to a jam.
+            </p>
+            <Link className="text-violet-300" to="/jam">
+              Free play →
+            </Link>
+          </div>
+        </section>
+      </main>
+      <MarketingFooter />
+    </div>
   )
 }

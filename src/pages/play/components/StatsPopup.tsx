@@ -15,7 +15,7 @@ export function StatsPopup({}) {
 
   return (
     <MovablePopup
-      initialPosition={{ x: '100%', y: 55 }}
+      initialPosition={{ x: '100%', y: window.innerWidth < 1024 ? 96 : 56 }}
       header={
         <div className="flex h-10 w-full cursor-grab items-center gap-2">
           <div className="flex items-center gap-1">

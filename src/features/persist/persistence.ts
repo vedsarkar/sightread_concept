@@ -1,7 +1,8 @@
 import type { Song, SongConfig, SongMetadata } from '@/types'
 import * as idb from 'idb-keyval'
 import * as jotai from 'jotai'
-import { parseMidi } from '../parsers'
+import { refreshImports } from '../data/imports'
+import { parseFile } from '../parsers/file'
 import * as storageKeys from './constants'
 import Storage from './storage'
 
@@ -36,6 +37,7 @@ export async function initialize() {
     return Promise.resolve()
   }
   try {
+    await refreshImports().catch(console.warn)
     const dirs: LocalDir[] = (await idb.get(storageKeys.OBSERVED_DIRECTORIES)) ?? []
     store.set(localDirsAtom, dirs)
     const hasPermission = await Promise.all(dirs.map((dir) => checkPermission(dir.handle)))
@@ -130,12 +132,11 @@ export async function scanFolders() {
   }
 }
 
-function isMidiFile(file: File): boolean {
+function isMusicFile(file: File): boolean {
   return (
     file.type === 'audio/midi' ||
     file.type === 'audio/mid' ||
-    file.name.endsWith('.mid') ||
-    file.name.endsWith('.midi')
+    /\.(mid|midi|xml|musicxml|mxl|abc|ly)$/i.test(file.name)
   )
 }
 
@@ -165,13 +166,11 @@ async function scanFolder(dir: LocalDir): Promise<SongMetadata[]> {
         const file = await fileHandle.getFile()
 
         try {
-          if (isMidiFile(file)) {
+          if (isMusicFile(file)) {
             const title = name
             const id = title // for now
 
-            let buffer = await file.arrayBuffer()
-            let bytes = new Uint8Array(buffer)
-            let duration = parseMidi(bytes).duration
+            const { duration } = await parseFile(file)
             const songMetadata: SongMetadata = {
               id: dir.id + '/' + name,
               title,

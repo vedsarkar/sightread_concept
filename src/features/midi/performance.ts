@@ -87,15 +87,13 @@ export function record(state: PerformanceState) {
       const start = starts.get(key)
       if (!start) return
       starts.delete(key)
-      tracks
-        .get(start.input)!
-        .addNote({
-          midi: start.note,
-          time: start.time,
-          duration: Math.max(0.002, end - start.time),
-          velocity: start.velocity,
-          noteOffVelocity: 1,
-        })
+      tracks.get(start.input)!.addNote({
+        midi: start.note,
+        time: start.time,
+        duration: Math.max(0.002, end - start.time),
+        velocity: start.velocity,
+        noteOffVelocity: 1,
+      })
     }
     for (const event of events) {
       const { input } = event

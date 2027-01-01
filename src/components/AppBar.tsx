@@ -1,7 +1,10 @@
 import { Sizer } from '@/components'
+import { usePersistedState } from '@/features/persist'
 import { LucideGithub as GitHub, Logo, Menu, Youtube } from '@/icons'
+import { MidiModal } from '@/pages/play/components/MidiModal'
 import clsx from 'clsx'
-import { PropsWithChildren } from 'react'
+import { KeyboardMusic, Moon, Sun } from 'lucide-react'
+import { PropsWithChildren, useEffect, useState } from 'react'
 import { Button, MenuItem, MenuTrigger, Menu as RacMenu, Separator } from 'react-aria-components'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Popover } from './Popover'
@@ -9,16 +12,21 @@ import { Popover } from './Popover'
 type NavItem = { route: string; label: string }
 const navItems: NavItem[] = [
   { route: '/library', label: 'Library' },
-  { route: '/freeplay', label: 'Free play' },
-  // TODO: launch phrases.
-  // { route: '/training/phrases', label: 'Training' },
+  { route: '/jam', label: 'Free play' },
+  { route: '/updates', label: 'Updates' },
   { route: '/about', label: 'About' },
 ]
 
 export default function AppBar() {
+  const [midi, setMidi] = useState(false)
+  const [dark, setDark] = usePersistedState('appearance.dark', false)
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  }, [dark])
+
   return (
     <div
-      className="relative flex h-[50px] min-h-[50px] flex-col justify-center border-b border-[#20222a] bg-[#15161b]"
+      className="site-surface relative flex h-[50px] min-h-[50px] flex-col justify-center border-b border-[#20222a] bg-[#15161b]"
       style={{
         // This is a hack that accounts for the sometimes present scrollbar.
         // The 100vw includes scrollbar and the 100% does not, so we padLeft the difference.
@@ -27,7 +35,7 @@ export default function AppBar() {
       }}
     >
       <div className="mx-auto flex w-full items-center justify-center pl-6 md:max-w-(--breakpoint-lg)">
-        <div className="absolute top-1/2 right-5 left-5 z-10 -translate-y-1/2 md:hidden">
+        <div className="absolute top-1/2 left-4 z-10 -translate-y-1/2 md:hidden">
           <SmallWindowNav />
         </div>
         <Link to={'/'} className="hover:text-purple-hover flex items-baseline text-white">
@@ -35,7 +43,7 @@ export default function AppBar() {
           <Sizer width={8} />
           <span className="text-2xl font-extralight"> SIGHTREAD</span>
         </Link>
-        <div className="hidden grow justify-evenly gap-6 pl-16 align-baseline whitespace-nowrap md:flex">
+        <div className="hidden grow justify-evenly gap-1 pl-4 align-baseline whitespace-nowrap md:flex">
           {navItems.map((nav) => {
             return (
               <NavItem
@@ -46,7 +54,7 @@ export default function AppBar() {
               />
             )
           })}
-          <div className="ml-auto flex items-center gap-3 pr-8 lg:pr-0">
+          <div className="ml-auto hidden items-center gap-3 pr-4 lg:flex">
             <NavIconButton
               to={'https://www.youtube.com/channel/UCGf2AlCRD3ZCc8ahkqBMtqA'}
               label="YouTube"
@@ -63,6 +71,18 @@ export default function AppBar() {
             </NavIconButton>
           </div>
         </div>
+        <div className="absolute right-3 flex items-center gap-3 text-gray-300 md:static md:pr-4">
+          <Button aria-label="MIDI devices" onPress={() => setMidi(true)}>
+            <KeyboardMusic size={20} />
+          </Button>
+          <Button
+            aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+            onPress={() => setDark(!dark)}
+          >
+            {dark ? <Sun size={19} /> : <Moon size={19} />}
+          </Button>
+        </div>
+        {midi && <MidiModal isOpen onClose={() => setMidi(false)} />}
       </div>
     </div>
   )

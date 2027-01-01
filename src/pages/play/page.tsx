@@ -18,6 +18,7 @@ import {
   usePlayerState,
   useSongSettings,
   useWakeLock,
+  useWindowWidth,
 } from '@/hooks'
 import { MidiStateEvent, SongSource } from '@/types'
 import { round } from '@/utils'
@@ -30,6 +31,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { SettingsPanel, TopBar } from './components'
 import CountdownOverlay from './components/CountdownOverlay'
 import { MidiModal } from './components/MidiModal'
+import PracticeProgress from './components/PracticeProgress'
 import { StatsPopup } from './components/StatsPopup'
 import TimelineStrip from './components/TimelineStrip'
 import { toggleFullscreen } from './components/TopBar'
@@ -105,7 +107,8 @@ function SongNotFound({ songTitle, onGoBack }: { songTitle?: string; onGoBack: (
 }
 
 export default function PlaySongPage() {
-  const [searchParams, _setSearchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const practice = searchParams.get('mode') === 'practice'
   const navigate = useNavigate()
   let { source, id, recording }: { source: SongSource; id: string; recording?: string } =
     Object.fromEntries(searchParams) as any
@@ -115,11 +118,14 @@ export default function PlaySongPage() {
     navigate('/', { replace: true })
     return null
   }
-  id = decodeURIComponent(id)
+  if (source === 'builtin' && !id.endsWith('.mid')) id += '.mid'
 
   const player = usePlayer()
   const [isMidiModalOpen, setMidiModal] = useState(false)
-  const [statsVisible, setStatsVisible] = useState(false)
+  const width = useWindowWidth()
+  const [statsOverride, setStatsOverride] = useState<boolean>()
+  const statsVisible = statsOverride ?? (practice && width >= 1024)
+  const setStatsVisible = setStatsOverride
   const [isSettingsOpen, setSettingsOpen] = useState(false)
   const playerState = usePlayerState()
   const countdownTotal = useAtomValue(player.countdownTotal)
@@ -158,7 +164,7 @@ export default function PlaySongPage() {
     if (left && right) {
       player.setHand('both')
     } else {
-      player.setHand(left ? 'left' : 'right')
+      player.setHand(left ? 'left' : right ? 'right' : 'none')
     }
   }, [waiting, left, right, player])
 
@@ -345,11 +351,11 @@ export default function PlaySongPage() {
     } else if (evt.code === 'BracketRight') {
       setSongConfig({ ...songConfig, right: !songConfig.right })
     } else if (evt.shiftKey && evt.code === 'Quote') {
-      if (songConfig.visualization === 'falling-notes') {
-        setSongConfig({ ...songConfig, visualization: 'sheet' })
-      } else {
-        setSongConfig({ ...songConfig, visualization: 'falling-notes' })
-      }
+      const views = ['score', 'sheet', 'falling-notes'] as const
+      setSongConfig({
+        ...songConfig,
+        visualization: views[(views.indexOf(songConfig.visualization) + 1) % views.length],
+      })
     } else if (evt.code === 'Digit0') {
       player.seek(0)
     }
@@ -420,12 +426,22 @@ export default function PlaySongPage() {
     <>
       <title>Playing</title>
       <div
-        className={clsx('fixed grid h-screen w-screen grid-rows-[auto_1fr_auto] outline-none')}
+        className={clsx(
+          'fixed grid h-dvh w-screen grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] outline-none',
+        )}
         {...midiState.getListenerProps(true)}
         autoFocus
       >
         {!isRecording && (
           <TopBar
+            practice={practice}
+            onPractice={() => {
+              const params = new URLSearchParams(searchParams)
+              if (practice) params.delete('mode')
+              else params.set('mode', 'practice')
+              setStatsVisible(undefined)
+              setSearchParams(params, { replace: true })
+            }}
             title={songMeta?.title}
             onClickBack={() => {
               player.stop()
@@ -447,7 +463,7 @@ export default function PlaySongPage() {
         <div
           className={clsx(
             'relative h-full min-h-0 min-w-0',
-            songConfig.visualization === 'sheet' ? 'bg-white' : 'bg-[#0f1014]',
+            songConfig.visualization !== 'falling-notes' ? 'bg-white' : 'bg-[#0f1014]',
           )}
         >
           <SongVisualizer
@@ -465,7 +481,7 @@ export default function PlaySongPage() {
             </div>
           )}
           {!isRecording && isSettingsOpen ? (
-            <div className="absolute top-0 right-0 h-full w-[360px] border-l border-[#2b2a33] bg-[#121016] shadow-2xl">
+            <div className="absolute top-0 right-0 h-full w-[min(360px,100vw)] border-l border-[#2b2a33] bg-[#121016] shadow-2xl">
               <SettingsPanel
                 onChange={setSongConfig}
                 config={songConfig}
@@ -479,6 +495,13 @@ export default function PlaySongPage() {
         </div>
         {!isRecording && (
           <div className="bg-[#141419]">
+            {practice && song && (
+              <PracticeProgress
+                song={song}
+                piece={[source, id].join('/')}
+                sessionKey={['practice', source, id, hand, transpose].join('/')}
+              />
+            )}
             <TimelineStrip
               song={song}
               rangeSelection={selectedRange}

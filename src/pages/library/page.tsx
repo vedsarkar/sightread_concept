@@ -11,6 +11,7 @@ import { useFilter } from 'react-aria'
 import { createSearchParams, useNavigate, useParams } from 'react-router'
 import { Table } from './components'
 import ManageFoldersForm from './components/AddFolderForm'
+import ImportFiles from './components/ImportFiles'
 import PreviewPanel from './components/PreviewPanel'
 import { SearchBox } from './components/Table/SearchBox'
 import { TableSkeleton } from './components/Table/Table'
@@ -75,6 +76,9 @@ export default function LibraryPage() {
   const [isImportOpen, setImportOpen] = useState(false)
   const path = useParams()['*'] ?? ''
   const { contains } = useFilter({ sensitivity: 'base' })
+  const [style, setStyle] = useState('')
+  const [format, setFormat] = useState('')
+  const [length, setLength] = useState('')
   const [search, setSearch] = useState('')
   const [showAllComposers, setShowAllComposers] = useState(false)
   const [selectedId, setSelectedId] = useState<string>()
@@ -102,12 +106,21 @@ export default function LibraryPage() {
   const filter = filters.find((f) => filterPath(f) === path) ?? filters[0]
   function setFilter(next: Filter) {
     setSelectedId(undefined)
+    setStyle('')
+    setFormat('')
+    setLength('')
     navigate('/library' + (next.kind === 'all' ? '' : '/' + filterPath(next)))
   }
   const fileCount = songs.filter((s) => s.source !== 'builtin').length
+  const formatOf = (s: SongMetadata) => s.file.split('.').pop()?.toLowerCase() ?? ''
+  const lengthOf = (s: SongMetadata) =>
+    s.duration < 60 ? 'Under 1 min' : s.duration <= 180 ? '1–3 min' : 'Over 3 min'
   const rows = songs.filter(
     (s) =>
       matches(s, filter) &&
+      (!style || s.style === style) &&
+      (!format || formatOf(s) === format) &&
+      (!length || lengthOf(s) === length) &&
       (!search || contains(s.title, search) || contains(s.composer ?? '', search)),
   )
   const selected = rows.find((s) => s.id === selectedId) ?? rows[0]
@@ -119,7 +132,7 @@ export default function LibraryPage() {
       return
     }
     const search = createSearchParams({ id: song.id, source: song.source }).toString()
-    navigate({ pathname: '/play', search: `?${search}` })
+    navigate({ pathname: '/song', search: `?${search}` })
   }
 
   const isActive = (f: Filter) => JSON.stringify(f) === JSON.stringify(filter)
@@ -134,9 +147,19 @@ export default function LibraryPage() {
         onClose={() => setImportOpen(false)}
         className="w-[min(100vw,500px)]"
       >
-        <ManageFoldersForm onClose={() => setImportOpen(false)} />
+        <div className="max-h-[85vh] overflow-auto rounded-xl bg-white">
+          <ImportFiles
+            onDone={() => {
+              setImportOpen(false)
+              setFilter({ kind: 'files' })
+            }}
+          />
+          {'showDirectoryPicker' in globalThis && (
+            <ManageFoldersForm onClose={() => setImportOpen(false)} />
+          )}
+        </div>
       </Modal>
-      <div className="flex h-screen w-full flex-col overflow-hidden bg-[#0f1014] text-gray-200">
+      <div className="site-surface flex h-screen w-full flex-col overflow-hidden bg-[#0f1014] text-gray-200">
         <div className="shrink-0">
           <AppBar />
         </div>
@@ -219,6 +242,46 @@ export default function LibraryPage() {
                 <FolderOpen className="h-4 w-4" />
                 Import
               </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {[
+                {
+                  label: 'Style',
+                  value: style,
+                  set: setStyle,
+                  values: [...new Set(songs.map((s) => s.style ?? '').filter(Boolean))].sort(),
+                },
+                {
+                  label: 'Length',
+                  value: length,
+                  set: setLength,
+                  values: ['Under 1 min', '1–3 min', 'Over 3 min'],
+                },
+                {
+                  label: 'Format',
+                  value: format,
+                  set: setFormat,
+                  values: [...new Set(songs.map(formatOf))].sort(),
+                },
+              ].map((f) => (
+                <select
+                  key={f.label}
+                  aria-label={f.label}
+                  className="max-w-32 rounded-md border border-white/10 bg-[#191a20] p-2"
+                  value={f.value}
+                  onChange={(e) => f.set(e.target.value)}
+                >
+                  <option value="">{f.label}</option>
+                  {f.values.map((v) => (
+                    <option key={v} value={v}>
+                      {f.label === 'Format' ? v.toUpperCase() : v}
+                    </option>
+                  ))}
+                </select>
+              ))}
+              <span className="ml-auto text-zinc-400" role="status">
+                {rows.length} of {songs.length}
+              </span>
             </div>
             {isInitialized ? (
               <Table rows={rows} selectedId={selected?.id} onSelectRow={selectRow} />

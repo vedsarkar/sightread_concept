@@ -3,6 +3,7 @@ import { SongMetadata, SongSource } from '@/types'
 import { getKey } from '@/utils'
 import { atom, useAtomValue } from 'jotai'
 import { localSongsAtom } from '../persist'
+import { importedAtom } from './imports'
 
 const builtinMetadata: Array<[string, SongMetadata]> = Object.values(builtinSongManifest).map(
   (metadata) => {
@@ -20,7 +21,9 @@ const storageMetadataAtom = atom((get) => {
 export const songManifestAtom = atom<Map<string, SongMetadata>>((get) => {
   const builtinMetadata = get(builtinMetadataAtom)
   const storageMetadata = get(storageMetadataAtom)
-  return new Map([...builtinMetadata, ...storageMetadata])
+  const result = new Map([...builtinMetadata, ...storageMetadata])
+  for (const song of get(importedAtom)) result.set(getKey(song.id, song.source), song)
+  return result
 })
 
 const songManifestAsListAtom = atom<Array<SongMetadata>>((get) => {

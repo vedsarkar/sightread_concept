@@ -6,6 +6,7 @@ import { clamp, getHands, round } from '@/utils'
 import { atom, Atom, getDefaultStore, PrimitiveAtom } from 'jotai'
 import midi from '../midi'
 import { getSynth, Synth } from '../synth'
+import { scoreBar, type Result } from './practice'
 
 function increment(x: number) {
   return x + 1
@@ -99,6 +100,12 @@ export class Player {
   wait = false
   songHands: { left?: number; right?: number } = {}
 
+  onBar?: (result: Result) => void
+  private barErrors = 0
+  private barIndex = 0
+  private practiceStart = 0
+  private loadId = 0
+  private notesByBar = new Map<number, SongNote[]>()
   hitNotes: Set<SongNote> = new Set()
   missedNotes: Set<SongNote> = new Set()
   midiPressedNotes: Set<number> = new Set()
@@ -190,6 +197,7 @@ export class Player {
       }
     }
 
+    this.barErrors++
     this.store.set(this.score.error, increment)
     this.store.set(this.score.streak, 0)
   }
@@ -230,8 +238,10 @@ export class Player {
   }
 
   async setSong(song: Song, songConfig: SongConfig) {
+    const load = ++this.loadId
     this.stop()
     this.resetMetronome()
+    this.notesByBar = Map.groupBy(song.notes, (n) => n.measure)
     this.store.set(this.song, song)
     this.songHands = getHands(songConfig)
     this.store.set(this.state, 'CannotPlay')
@@ -246,6 +256,7 @@ export class Player {
       synths[+trackId] = getSynth(instrument)
     })
     await Promise.all(synths).then((s) => {
+      if (load !== this.loadId) return
       this.synths = s
       // setTrackVolume must be called after synths have been set
       Object.entries(song.tracks).forEach(([trackId]) => {
@@ -255,7 +266,7 @@ export class Player {
       this.store.set(this.state, 'Paused')
     })
     // this.skipMissedNotes = songConfig.skipMissedNotes
-    this.wait = songConfig.waiting
+    if (load === this.loadId) this.wait = songConfig.waiting
   }
 
   setVolume(vol: number) {
@@ -477,6 +488,35 @@ export class Player {
     const prevTime = this.currentSongTime
     let time = this.updateTime_()
 
+    if (this.onBar) {
+      const end = this.store.get(this.range)?.[1] ?? song.duration
+      while (this.barIndex < song.measures.length) {
+        const bar = song.measures[this.barIndex]
+        const boundary = Math.min(
+          song.measures[this.barIndex + 1]?.time ?? song.duration,
+          end,
+          song.duration,
+        )
+        if (time < boundary || bar.time >= end) break
+        if (bar.time >= this.practiceStart - 0.001) {
+          const notes = (this.notesByBar.get(bar.number) ?? []).filter(
+            (n) => this.isActiveHand(n) && n.time < boundary,
+          )
+          this.onBar(
+            scoreBar(
+              bar.number,
+              notes,
+              this.hitNotes,
+              this.barErrors,
+              boundary >= Math.min(end, song.duration),
+            ),
+          )
+        }
+        this.barErrors = 0
+        this.barIndex++
+      }
+    }
+
     // If at the end of the song, stop playing.
     if (this.currentSongTime >= this.getDuration()) {
       this.seek(this.getDuration())
@@ -623,6 +663,9 @@ export class Player {
 
   reset_() {
     this.clearCountdown_(true)
+    this.practiceStart = 0
+    this.barIndex = 0
+    this.barErrors = 0
     this.currentSongTime = 0
     this.currentIndex = 0
     this.playing = []
@@ -760,6 +803,12 @@ export class Player {
     }
 
     this.stopAllSounds()
+    this.practiceStart = time
+    this.barIndex = Math.max(
+      0,
+      song.measures.findLastIndex((m) => m.time <= time),
+    )
+    this.barErrors = 0
     this.currentSongTime = time
     this.playing = song.notes.filter((note) => {
       return note.time < this.currentSongTime && this.currentSongTime < note.time + note.duration

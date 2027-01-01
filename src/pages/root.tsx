@@ -35,6 +35,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
           content="Sightread demo displaying falling notes visualization"
         />
 
+        <link rel="manifest" href={import.meta.env.BASE_URL + 'manifest.webmanifest'} />
+        <meta name="theme-color" content="#fffcf0" />
+        <meta name="mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
         {/* Favicons */}
         <link rel="icon" href={`${import.meta.env.BASE_URL}favicon.ico`} />
         <link rel="apple-touch-icon" href={`${import.meta.env.BASE_URL}favicon.ico`} />

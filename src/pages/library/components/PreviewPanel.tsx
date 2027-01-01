@@ -26,7 +26,7 @@ export default function PreviewPanel({ songMeta }: { songMeta?: SongMetadata }) 
 
   useEventListener<KeyboardEvent>('keydown', (event) => {
     const target = event.target as HTMLElement
-    if (!songMeta || ['INPUT', 'TEXTAREA'].includes(target.tagName)) return
+    if (!songMeta || target.closest('input,textarea,select,a,button')) return
     if (event.key === ' ') {
       event.preventDefault()
       player.toggle()
@@ -105,6 +105,22 @@ export default function PreviewPanel({ songMeta }: { songMeta?: SongMetadata }) 
         Play
       </Button>
 
+      <div className="flex gap-2">
+        {(['Tracks', 'Practice'] as const).map((label) => (
+          <Button
+            key={label}
+            className="flex-1 rounded-lg bg-white/10 py-2 text-sm hover:bg-white/20"
+            onPress={() => {
+              player.stop()
+              const params = createSearchParams({ id: songMeta.id, source: songMeta.source })
+              if (label === 'Practice') params.set('mode', 'practice')
+              navigate({ pathname: label === 'Tracks' ? '/song' : '/play', search: '?' + params })
+            }}
+          >
+            {label}
+          </Button>
+        ))}
+      </div>
       <div className="mt-auto flex items-center justify-between text-xs text-gray-500">
         {songMeta.url ? (
           <a

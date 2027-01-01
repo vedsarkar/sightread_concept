@@ -1,3 +1,4 @@
+import Storage from '@/features/persist/storage'
 import { ChevronDown } from '@/icons'
 import { SongMetadata } from '@/types'
 import { formatTime } from '@/utils'
@@ -22,7 +23,7 @@ type SortState = {
 }
 
 const headerClass =
-  'border-b border-white/10 px-4 py-2 text-xs font-semibold tracking-wider text-gray-500 uppercase'
+  'border-b border-white/10 px-2 sm:px-4 py-2 text-xs font-semibold tracking-wider text-gray-500 uppercase'
 
 export default function Table({ rows, selectedId, onSelectRow }: SongsTableProps) {
   const collator = useCollator({ numeric: true, sensitivity: 'base' })
@@ -70,10 +71,24 @@ export default function Table({ rows, selectedId, onSelectRow }: SongsTableProps
             <Column id="title" isRowHeader allowsSorting className={clsx(headerClass, 'text-left')}>
               {({ sortDirection }) => <SortHeader label="Piece" sortDirection={sortDirection} />}
             </Column>
-            <Column id="level" allowsSorting className={clsx(headerClass, 'w-40 text-left')}>
+            <Column
+              id="level"
+              allowsSorting
+              className={clsx(headerClass, 'w-24 text-left sm:w-40')}
+            >
               {({ sortDirection }) => <SortHeader label="Level" sortDirection={sortDirection} />}
             </Column>
-            <Column id="duration" allowsSorting className={clsx(headerClass, 'w-24 text-right')}>
+            <Column
+              id="progress"
+              className={clsx(headerClass, 'hidden w-28 text-left lg:table-cell')}
+            >
+              Progress
+            </Column>
+            <Column
+              id="duration"
+              allowsSorting
+              className={clsx(headerClass, 'w-16 text-right sm:w-24')}
+            >
               {({ sortDirection }) => (
                 <SortHeader label="Length" sortDirection={sortDirection} alignRight />
               )}
@@ -94,7 +109,7 @@ export default function Table({ rows, selectedId, onSelectRow }: SongsTableProps
                 )}
                 onAction={() => onSelectRow(item.id)}
               >
-                <Cell className="border-b border-white/5 px-4 py-2">
+                <Cell className="border-b border-white/5 px-2 py-2 sm:px-4">
                   <span className="block truncate whitespace-nowrap">
                     {item.title}
                     {item.composer && (
@@ -102,10 +117,13 @@ export default function Table({ rows, selectedId, onSelectRow }: SongsTableProps
                     )}
                   </span>
                 </Cell>
-                <Cell className="border-b border-white/5 px-4 py-2 text-gray-400">
+                <Cell className="border-b border-white/5 px-2 py-2 text-gray-400 sm:px-4">
                   <LevelLabel level={item.level} />
                 </Cell>
-                <Cell className="border-b border-white/5 px-4 py-2 text-right text-gray-400">
+                <Cell className="hidden border-b border-white/5 px-4 py-2 lg:table-cell">
+                  <Progress item={item} />
+                </Cell>
+                <Cell className="border-b border-white/5 px-2 py-2 text-right text-gray-400 sm:px-4">
                   {formatTime(Number(item.duration))}
                 </Cell>
               </Row>
@@ -113,7 +131,7 @@ export default function Table({ rows, selectedId, onSelectRow }: SongsTableProps
           </TableBody>
         </RacTable>
       </div>
-      <div className="border-t border-white/10 bg-[#1c1b23] px-4 py-2 text-xs text-gray-500">
+      <div className="border-t border-white/10 bg-[#1c1b23] px-2 py-2 text-xs text-gray-500 sm:px-4">
         {sorted.length} {sorted.length === 1 ? 'piece' : 'pieces'}
       </div>
     </div>
@@ -149,6 +167,27 @@ export function TableSkeleton() {
       {Array.from({ length: 10 }).map((_, index) => (
         <div key={index} className="shimmer h-5 rounded bg-white/5" />
       ))}
+    </div>
+  )
+}
+
+function Progress({ item }: { item: SongMetadata }) {
+  const record = Storage.get<{ practiced: number; measures: number; updated: number }>(
+    ['progress', item.source, item.id].join('/'),
+  )
+  if (!record) return <span className="text-gray-500">—</span>
+  return (
+    <div
+      className="text-xs text-gray-400"
+      title={'Last improved ' + new Date(record.updated).toLocaleDateString()}
+    >
+      <progress
+        className="block h-1.5 w-full accent-violet-600"
+        aria-label="Measures practiced"
+        max={record.measures}
+        value={record.practiced}
+      />
+      {record.practiced} / {record.measures} bars
     </div>
   )
 }

@@ -8,7 +8,8 @@
     "url": "https://musescore.com/user/37070508/scores/6607208",
     "license": "https://creativecommons.org/licenses/by/4.0/",
     "composer": "Claude Debussy",
-    "level": "proficient"
+    "level": "proficient",
+    "style": "Impressionist"
   },
   {
     "file": "music/songs/canon-in-d.mid",
@@ -19,7 +20,8 @@
     "url": "https://musescore.com/user/3349846/scores/1376056",
     "license": "https://creativecommons.org/publicdomain/mark/1.0/",
     "composer": "Johann Pachelbel",
-    "level": "intermediate"
+    "level": "intermediate",
+    "style": "Baroque"
   },
   {
     "file": "music/songs/clair-de-lune.mid",
@@ -30,7 +32,8 @@
     "url": "https://musescore.com/user/36583375/scores/6502523",
     "license": "https://creativecommons.org/licenses/by/4.0/",
     "composer": "Claude Debussy",
-    "level": "advanced"
+    "level": "advanced",
+    "style": "Impressionist"
   },
   {
     "file": "music/songs/fur-elise.mid",
@@ -41,7 +44,8 @@
     "url": "https://musescore.com/user/94627/scores/111107",
     "license": "https://creativecommons.org/licenses/by/4.0/",
     "composer": "Ludwig van Beethoven",
-    "level": "intermediate"
+    "level": "intermediate",
+    "style": "Classical"
   },
   {
     "file": "music/songs/greensleeves.mid",
@@ -52,7 +56,8 @@
     "url": "https://musescore.com/lonli_girl/scores/1951286",
     "license": "https://creativecommons.org/publicdomain/mark/1.0/",
     "composer": "Traditional",
-    "level": "beginner"
+    "level": "beginner",
+    "style": "Folk & song"
   },
   {
     "file": "music/songs/gymnopedie-no1.mid",
@@ -63,7 +68,8 @@
     "url": "https://musescore.com/user/110059/scores/980686",
     "license": "https://creativecommons.org/licenses/by/4.0/",
     "composer": "Erik Satie",
-    "level": "intermediate"
+    "level": "intermediate",
+    "style": "Impressionist"
   },
   {
     "file": "music/songs/in-the-hall-of-the-mountain-king.mid",
@@ -74,7 +80,8 @@
     "url": "https://musescore.com/fortepiano11/scores/5009055",
     "license": "https://creativecommons.org/licenses/by/4.0/",
     "composer": "Edvard Grieg",
-    "level": "intermediate"
+    "level": "intermediate",
+    "style": "Romantic"
   },
   {
     "file": "music/songs/la-cucaracha.mid",
@@ -107,7 +114,8 @@
     "url": "https://musescore.com/user/9292486/scores/2086106",
     "license": "https://creativecommons.org/publicdomain/mark/1.0/",
     "composer": "Christian Petzold",
-    "level": "beginner"
+    "level": "beginner",
+    "style": "Baroque"
   },
   {
     "file": "music/songs/moonlight-sonata.mid",
@@ -118,7 +126,8 @@
     "url": "https://musescore.com/user/32106469/scores/5924566",
     "license": "https://creativecommons.org/licenses/by/4.0/",
     "composer": "Ludwig van Beethoven",
-    "level": "proficient"
+    "level": "proficient",
+    "style": "Classical"
   },
   {
     "file": "music/songs/ode-to-joy.mid",
@@ -129,7 +138,8 @@
     "url": "https://musescore.com/user/20805137/scores/4603207",
     "license": "https://creativecommons.org/publicdomain/mark/1.0/",
     "composer": "Ludwig van Beethoven",
-    "level": "first-steps"
+    "level": "first-steps",
+    "style": "Classical"
   },
   {
     "file": "music/songs/sonata-no-11.mid",
@@ -151,7 +161,8 @@
     "url": "https://musescore.com/user/938326/scores/1050521",
     "license": "https://creativecommons.org/publicdomain/mark/1.0/",
     "composer": "Wolfgang Amadeus Mozart",
-    "level": "advanced"
+    "level": "advanced",
+    "style": "Classical"
   },
   {
     "file": "music/songs/swan-lake.mid",
@@ -162,7 +173,8 @@
     "url": "https://musescore.com/user/9292486/scores/2086106",
     "license": "https://creativecommons.org/publicdomain/mark/1.0/",
     "composer": "Pyotr Ilyich Tchaikovsky",
-    "level": "beginner"
+    "level": "beginner",
+    "style": "Romantic"
   },
   {
     "file": "music/songs/the-entertainer.mid",
@@ -173,7 +185,8 @@
     "url": "https://musescore.com/arw-music/scores/98457",
     "license": "https://creativecommons.org/publicdomain/mark/1.0/",
     "composer": "Scott Joplin",
-    "level": "intermediate"
+    "level": "intermediate",
+    "style": "Ragtime"
   },
   {
     "file": "music/songs/twinkle-twinkle-little-star.mid",
@@ -184,6 +197,7 @@
     "url": "https://musescore.com/user/29786779/scores/5246287",
     "license": "https://creativecommons.org/licenses/by-sa/4.0/",
     "composer": "Traditional",
-    "level": "first-steps"
+    "level": "first-steps",
+    "style": "Folk & song"
   }
 ]

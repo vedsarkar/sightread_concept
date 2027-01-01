@@ -7,6 +7,7 @@ import { Button, Dialog, DialogTrigger } from 'react-aria-components'
 import { SegmentedToggle, SettingRow, SidebarSwitch } from './SettingsPanel'
 
 const MODES: { id: VisualizationMode; label: string }[] = [
+  { id: 'score', label: 'Score' },
   { id: 'sheet', label: 'Sheet hero' },
   { id: 'falling-notes', label: 'Piano roll' },
 ]
@@ -24,7 +25,7 @@ export default function ViewSwitcher({ config, song, onChange }: ViewSwitcherPro
   return (
     <div className="flex items-center gap-1 rounded-lg bg-black/30 p-0.5">
       <SegmentedToggle
-        className="w-56 text-[11px]"
+        className="w-64 text-[11px]"
         value={visualization}
         options={MODES}
         onChange={(id) => onChange({ ...config, visualization: id as VisualizationMode })}
@@ -41,7 +42,7 @@ export default function ViewSwitcher({ config, song, onChange }: ViewSwitcherPro
             aria-label={`${modeLabel} options`}
             className="flex flex-col gap-3 p-4 outline-none"
           >
-            {visualization === 'sheet' && (
+            {visualization !== 'falling-notes' && (
               <>
                 <SettingRow title="Colored notes">
                   <SidebarSwitch

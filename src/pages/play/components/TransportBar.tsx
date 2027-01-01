@@ -48,6 +48,7 @@ export default function TransportBar({
       <div className="flex items-center gap-3">
         <Button
           className="text-gray-400 transition hover:text-white"
+          aria-label="Restart"
           onPress={onClickRestart}
           onMouseDown={(event) => event.preventDefault()}
         >
@@ -55,6 +56,7 @@ export default function TransportBar({
         </Button>
         <Button
           className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-600 text-white shadow-[0_0_12px_rgba(139,92,246,0.35)] transition hover:bg-violet-500 active:scale-95"
+          aria-label={isPlaying ? 'Pause' : 'Play'}
           onPress={onTogglePlaying}
           onMouseDown={(event) => event.preventDefault()}
         >
@@ -66,7 +68,7 @@ export default function TransportBar({
             <Play className="h-5 w-5" />
           )}
         </Button>
-        <div className="flex items-center gap-2 pl-2">
+        <div className="hidden items-center gap-2 pl-2 sm:flex">
           <Volume2 className="h-4 w-4 text-gray-400" />
           <div className="w-24">
             <Slider
@@ -81,7 +83,7 @@ export default function TransportBar({
           </div>
         </div>
       </div>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-2 sm:gap-4">
         <div className="flex flex-col items-end select-none">
           <div className="flex items-baseline gap-1 font-mono select-none">
             <span className="text-sm font-semibold text-white select-none">{currentTime}</span>

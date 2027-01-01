@@ -8,6 +8,7 @@ import { bytesToBase64 } from '@/utils'
 import { useCallback, useEffect, useState } from 'react'
 import RecordingModal from './components/RecordingModal'
 import TopBar from './components/TopBar'
+import JamBar from './JamBar'
 import FreePlayer from './utils/free-player'
 
 export default function FreePlay() {
@@ -50,7 +51,7 @@ export default function FreePlay() {
 
   return (
     <>
-      <title>Free Play</title>
+      <title>Free Play | Sightread</title>
       <div
         className="flex h-screen w-screen flex-col outline-none"
         {...midiState.getListenerProps()}
@@ -79,6 +80,7 @@ export default function FreePlay() {
           value={instrumentName}
           onChange={(name) => setInstrumentName(name)}
         />
+        <JamBar />
         <MidiModal isOpen={isMidiModalOpen} onClose={() => setMidiModal(false)} />
         <RecordingModal
           show={recordingPreview.length > 0}

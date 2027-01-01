@@ -18,6 +18,7 @@ function SongPreview({ songId, source }: SongPreviewProps) {
     const defaults = getDefaultSongSettings(song)
     return {
       ...defaults,
+      visualization: 'score' as const,
       countdownEnabled: false,
       metronome: { ...defaults.metronome, enabled: false, volume: 0 },
     }
@@ -27,7 +28,8 @@ function SongPreview({ songId, source }: SongPreviewProps) {
     if (!song) {
       return
     }
-    player.setSong(song, songConfig)
+    void player.setSong(song, songConfig)
+    return () => player.stop()
   }, [song, player, songConfig])
 
   return (

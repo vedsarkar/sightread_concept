@@ -166,3 +166,57 @@
     --ring: 263.4 70% 50.4%;
   }
 }
+
+/* The paper palette applies to browsing surfaces. Keep keyboard and score colors independent. */
+html[data-theme='light'] .site-surface {
+  --color-zinc-100: #242322;
+  --color-zinc-300: #494741;
+  --color-zinc-400: #625e58;
+  --color-gray-100: #25231e;
+  --color-gray-200: #24221c;
+  --color-gray-300: #43413e;
+  --color-gray-400: #605d56;
+  --color-gray-500: #69655b;
+  --color-violet-300: #6335bf;
+  --color-violet-400: #7541d6;
+  background-color: #fffcf0;
+  color: #24221c;
+  border-color: #e6dfce;
+}
+
+html[data-theme='light']
+  .site-surface
+  :is(
+    .bg-\[\#17161d\],
+    .bg-\[\#191a20\],
+    .bg-\[\#1b1c22\],
+    .bg-\[\#1c1b23\],
+    .bg-zinc-900,
+    .bg-zinc-800
+  ) {
+  background-color: #fffefa;
+  color: #24221c;
+}
+
+html[data-theme='light'] .site-surface :is(.border-white\/10, .border-white\/15) {
+  border-color: #ddd8cc;
+}
+
+html[data-theme='light'] .site-surface :is(.bg-white\/10, .hover\:bg-white\/5:hover) {
+  background-color: #eee9dd;
+}
+
+html[data-theme='light']
+  .site-surface
+  :is(.text-white:not(.bg-violet-600), .hover\:text-white:hover) {
+  color: #24221c;
+}
+
+html[data-theme='light'] .site-surface .bg-gray-800 {
+  background-color: #eee9dd;
+}
+
+html[data-theme='light'] .site-surface .bg-gray-700 {
+  background-color: #fffefa;
+  color: #24221c;
+}

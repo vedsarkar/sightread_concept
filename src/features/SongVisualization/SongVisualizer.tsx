@@ -3,7 +3,7 @@ import * as touchscroll from '@/features/SongVisualization/touchscroll'
 import { transposeKeySignature } from '@/features/theory'
 import { useSize } from '@/hooks'
 import { Hand, Song, SongConfig } from '@/types'
-import { LegacyRef, useEffect, useMemo, useRef } from 'react'
+import { lazy, LegacyRef, Suspense, useEffect, useMemo, useRef } from 'react'
 import { usePlayer } from '../player'
 import { GivenState, render } from './canvas-renderer'
 import { waitForImages } from './images'
@@ -62,7 +62,7 @@ function CanvasRenderer({
     const effectiveKeySignature = baseKeySignature ?? 'C'
     const state: GivenState = {
       time: getTime(),
-      visualization: config.visualization,
+      visualization: config.visualization === 'score' ? 'sheet' : config.visualization,
       noteLabels: config.noteLabels,
       coloredNotes: config.coloredNotes,
       transpose,
@@ -100,4 +100,12 @@ function CanvasRenderer({
   )
 }
 
-export default CanvasRenderer
+const Score = lazy(() => import('./Score'))
+export default function SongVisualizer(props: CanvasRendererProps) {
+  if (props.config.visualization !== 'score') return <CanvasRenderer {...props} />
+  return (
+    <Suspense fallback={<div className="p-6 text-gray-600">Engraving score…</div>}>
+      {props.song && <Score song={props.song} config={props.config} />}
+    </Suspense>
+  )
+}

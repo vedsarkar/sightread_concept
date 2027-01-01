@@ -13,6 +13,8 @@ export async function toggleFullscreen() {
 }
 
 type TopBarProps = {
+  practice: boolean
+  onPractice: () => void
   title?: string
   subtitle?: string
   onClickBack: () => void
@@ -27,6 +29,8 @@ type TopBarProps = {
 }
 
 export default function TopBar({
+  practice,
+  onPractice,
   onClickBack,
   title,
   subtitle,
@@ -40,8 +44,8 @@ export default function TopBar({
   onChangeConfig,
 }: TopBarProps) {
   return (
-    <div className="relative z-10 h-14 w-screen border-b border-[#20222a] bg-[#15161b] px-4">
-      <div className="flex h-full items-center justify-between">
+    <div className="relative z-10 h-24 w-screen border-b border-[#20222a] bg-[#15161b] px-4 lg:h-14">
+      <div className="flex h-14 items-center justify-between">
         <div className="flex items-center gap-3">
           <ButtonWithTooltip tooltip="Back" onClick={onClickBack}>
             <ArrowLeft size={24} />
@@ -49,7 +53,7 @@ export default function TopBar({
           <div className="flex flex-col">
             {title && (
               <span
-                className="max-w-[320px] truncate text-sm font-semibold text-white"
+                className="hidden max-w-[170px] truncate text-sm font-semibold text-white md:block"
                 title={title}
               >
                 {title}
@@ -62,10 +66,17 @@ export default function TopBar({
             )}
           </div>
         </div>
-        <div className="absolute left-1/2 -translate-x-1/2">
+        <div className="absolute top-14 left-1/2 -translate-x-1/2 lg:top-1/2 lg:-translate-y-1/2">
           <ViewSwitcher config={config} song={song} onChange={onChangeConfig} />
         </div>
-        <div className="flex items-center gap-4 md:gap-8">
+        <div className="flex items-center gap-3 md:gap-5">
+          <Button
+            aria-pressed={practice}
+            onPress={onPractice}
+            className="rounded-lg bg-white/10 px-3 py-1.5 text-sm text-white aria-pressed:bg-violet-600"
+          >
+            Practice
+          </Button>
           <ButtonWithTooltip
             tooltip={statsVisible ? 'Hide Stats' : 'Show Stats'}
             isActive={statsVisible}

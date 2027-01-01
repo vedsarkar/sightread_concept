@@ -30,7 +30,7 @@ export function FeaturedSongsPreview({
 
   useEventListener('keydown', (event: Event) => {
     const e = event as KeyboardEvent
-    if (e.key === ' ') {
+    if (e.key === ' ' && !(e.target as HTMLElement).closest('select,button,input')) {
       e.preventDefault()
       player.toggle()
       return
@@ -48,7 +48,9 @@ export function FeaturedSongsPreview({
       )}
       style={{ marginTop }}
     >
-      <SongPreview songId={songId} source={source} />
+      <div className="absolute inset-0 top-14">
+        <SongPreview songId={songId} source={source} />
+      </div>
       {showPlaceholder && (
         <div className="absolute inset-0 flex items-center justify-center bg-[#2e2e2e]">
           {showSpinner && (
@@ -63,14 +65,16 @@ export function FeaturedSongsPreview({
               'bg-purple-primary hover:bg-purple-hover flex h-8 w-8 items-center justify-center rounded-full text-white transition',
               !playerState.canPlay && 'cursor-progress',
             )}
+            aria-label={playerState.playing ? 'Pause preview' : 'Play preview'}
             onClick={() => player.toggle()}
           >
             {playerState.playing ? <Pause size={18} /> : <Play size={18} />}
           </button>
-          <span className="text-sm text-gray-400">Preview</span>
+          <span className="hidden text-sm text-gray-400 sm:inline">Preview</span>
         </div>
         <div className="relative text-white">
           <select
+            aria-label="Preview piece"
             className="appearance-none rounded bg-gray-700 py-1.5 pr-8 pl-3 text-sm font-medium text-gray-200 transition hover:bg-gray-600"
             onChange={(e) => {
               setCurrentSong(e.target.value as any)
