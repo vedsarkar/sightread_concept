@@ -70,7 +70,14 @@ test('dark notation has AA contrast against gray paper', async () => {
       return sum + weight * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
     }, 0)
   }
-  const contrast = (ink: string) => (luminance(darkPaper) + 0.05) / (luminance(ink) + 0.05)
-  expect(contrast('#000000')).toBeGreaterThanOrEqual(4.5)
-  for (const pitch of Object.values(darkPitches)) expect(contrast(pitch)).toBeGreaterThanOrEqual(3)
+  const contrast = (a: string, b: string) => {
+    const x = luminance(a) + 0.05,
+      y = luminance(b) + 0.05
+    return Math.max(x, y) / Math.min(x, y)
+  }
+  expect(contrast(darkPaper, '#000000')).toBeGreaterThanOrEqual(4.5)
+  for (const pitch of Object.values(darkPitches)) {
+    expect(contrast(darkPaper, pitch)).toBeGreaterThanOrEqual(3)
+    expect(contrast('#100f0f', pitch)).toBeGreaterThanOrEqual(4.5)
+  }
 })

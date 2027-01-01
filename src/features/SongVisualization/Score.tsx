@@ -299,7 +299,7 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
       ) : (
         <div
           ref={marker}
-          className="pointer-events-none absolute top-0 left-0 w-7 rounded-sm bg-violet-900/25 dark:bg-violet-300/35"
+          className={`pointer-events-none absolute top-0 left-0 w-7 rounded-sm bg-violet-900/25 ${config.coloredNotes ? 'dark:bg-black/20' : 'dark:bg-violet-300/35'}`}
         />
       )}
     </div>

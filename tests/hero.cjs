@@ -19,7 +19,7 @@ module.exports = async function hero(browser, url) {
       let colored = 0,
         ink = 0
       for (let i = 0; i < data.length; i += 4) {
-        if (data[i + 1] < 80 && Math.abs(data[i] - data[i+2]) > 18) colored++
+        if (Math.max(data[i], data[i+1], data[i+2]) >= 245 && Math.min(data[i], data[i+1], data[i+2]) < 220) colored++
         if (data[i + 1] < 50 && data[i + 3] === 255) ink++
       }
       return { colored, ink }
@@ -49,9 +49,10 @@ module.exports = async function hero(browser, url) {
   assert.equal(await head.evaluate(el => getComputedStyle(el).fill), 'rgb(0, 0, 0)')
   assert.equal(await head.evaluate(el=>getComputedStyle(el.closest('[aria-label="Score"]')).backgroundColor), 'rgb(121, 121, 121)')
   await button('Sheet hero').click()
+  const mono = await pixels()
   await setting('Colored notes')
   const after = await pixels()
-  assert(after.colored > before.colored + 30, 'Colored notes need visible pitch colors')
+  assert(after.colored > mono.colored + 30, 'Colored notes need visible pitch colors')
   await p.screenshot({ path: 'build/hero-colors.png' })
   await setting('Piano roll below')
   await p.locator('[aria-label="Piano roll"] canvas').waitFor()
@@ -60,7 +61,7 @@ module.exports = async function hero(browser, url) {
   await canvas.waitFor()
   await p.locator('[aria-label="Piano roll"] canvas').waitFor()
   await p.waitForTimeout(250)
-  assert((await pixels()).colored > before.colored)
+  assert((await pixels()).colored > mono.colored)
   await p.screenshot({ path: 'build/hero-split.png' })
   await button('Countdown').click()
   const still = await canvas.evaluate((el) => el.toDataURL())

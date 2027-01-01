@@ -281,7 +281,7 @@ function staff(
           )
           if (dottedValue) dot(ctx, nx + 18, ny - (row % 2 === 0 ? half : 0), 3.2, noteColor)
           if (state.noteLabels !== 'none') {
-            ctx.fillStyle = state.coloredNotes && !dark ? '#100f0f' : '#fff'
+            ctx.fillStyle = state.coloredNotes ? '#100f0f' : '#fff'
             ctx.font = 'bold 11px system-ui'
             ctx.textAlign = 'center'
             ctx.fillText(
