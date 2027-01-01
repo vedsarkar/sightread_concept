@@ -26,10 +26,10 @@ export function roundRect(
   let topR = options?.topRadius ?? radius
   let bottomR = options?.bottomRadius ?? radius
   if (width <= 2 * topR || height <= 2 * topR) {
-    topR = Math.min(width, height) / 2
+    topR = Math.max(0, Math.min(width, height)) / 2
   }
   if (width <= 2 * bottomR || height <= 2 * bottomR) {
-    bottomR = Math.min(width, height) / 2
+    bottomR = Math.max(0, Math.min(width, height)) / 2
   }
 
   ctx.beginPath()
@@ -49,7 +49,7 @@ export function roundCorner(
   y: number,
   width: number,
   height: number,
-  radius: number = Math.abs(Math.min(width, height) / 2),
+  radius: number = Math.abs(Math.max(0, Math.min(width, height)) / 2),
 ) {
   ctx.beginPath()
   ctx.moveTo(x, y)

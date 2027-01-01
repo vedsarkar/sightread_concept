@@ -8,7 +8,7 @@ import { Popover } from './Popover'
 
 type NavItem = { route: string; label: string }
 const navItems: NavItem[] = [
-  { route: '/songs', label: 'Learn a song' },
+  { route: '/library', label: 'Library' },
   { route: '/freeplay', label: 'Free play' },
   // TODO: launch phrases.
   // { route: '/training/phrases', label: 'Training' },
@@ -132,7 +132,8 @@ function NavItem(
       className={clsx(
         'inline-flex items-center justify-center rounded-md px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-violet-700/90 active:bg-violet-800/90',
         props.className,
-        currentRoute === props.to && (props.activeClassName || 'font-bold'),
+        (currentRoute === props.to || currentRoute.startsWith(props.to + '/')) &&
+          (props.activeClassName || 'font-bold'),
       )}
     >
       {props.label}

@@ -12,10 +12,14 @@ export type DifficultyLabel =
   | '-'
 
 export type SongSource = 'local' | 'builtin' | 'generated' | 'base64'
+export type Level = 'first-steps' | 'beginner' | 'intermediate' | 'proficient' | 'advanced'
+
 export type SongMetadata = {
   id: string
   file: string
   title: string
+  composer?: string
+  level?: Level
   difficulty: number
   duration: number
   source: SongSource

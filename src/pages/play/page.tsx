@@ -32,6 +32,7 @@ import CountdownOverlay from './components/CountdownOverlay'
 import { MidiModal } from './components/MidiModal'
 import { StatsPopup } from './components/StatsPopup'
 import TimelineStrip from './components/TimelineStrip'
+import { toggleFullscreen } from './components/TopBar'
 import TransportBar from './components/TransportBar'
 
 function RequiresPermissionPrompt({
@@ -250,7 +251,31 @@ export default function PlaySongPage() {
   }
 
   useEventListener<KeyboardEvent>('keydown', (evt: KeyboardEvent) => {
-    if (evt.code === 'Space') {
+    if (
+      evt.defaultPrevented ||
+      evt.metaKey ||
+      evt.altKey ||
+      (evt.target instanceof HTMLElement &&
+        (evt.target.isContentEditable || evt.target.closest('input, textarea, select')))
+    )
+      return
+    const arrow = evt.code === 'ArrowLeft' || evt.code === 'ArrowRight'
+    if (evt.ctrlKey && !(arrow && evt.shiftKey)) return
+    if (evt.repeat && !arrow && !['Equal', 'Minus', 'Period', 'Comma'].includes(evt.code)) return
+    if (evt.code === 'Escape') setSettingsOpen(false)
+    else if (evt.code === 'KeyF' && !evt.shiftKey) void toggleFullscreen().catch(console.warn)
+    else if (arrow && !evt.shiftKey) {
+      evt.preventDefault()
+      player.seek(
+        Math.max(
+          0,
+          Math.min(
+            player.getDuration(),
+            player.currentSongTime + (evt.code === 'ArrowLeft' ? -5 : 5),
+          ),
+        ),
+      )
+    } else if (evt.code === 'Space' || evt.key === 'MediaPlayPause') {
       evt.preventDefault()
       player.toggle()
     } else if (evt.shiftKey && evt.code === 'Comma') {
@@ -372,7 +397,7 @@ export default function PlaySongPage() {
         }}
         onGoBack={() => {
           player.stop()
-          navigate('/songs')
+          navigate('/library')
         }}
       />
     )
@@ -385,7 +410,7 @@ export default function PlaySongPage() {
         songTitle={songMeta?.title}
         onGoBack={() => {
           player.stop()
-          navigate('/songs')
+          navigate('/library')
         }}
       />
     )
@@ -396,7 +421,7 @@ export default function PlaySongPage() {
       <title>Playing</title>
       <div
         className={clsx('fixed grid h-screen w-screen grid-rows-[auto_1fr_auto] outline-none')}
-        {...midiState.getListenerProps()}
+        {...midiState.getListenerProps(true)}
         autoFocus
       >
         {!isRecording && (
@@ -404,7 +429,7 @@ export default function PlaySongPage() {
             title={songMeta?.title}
             onClickBack={() => {
               player.stop()
-              navigate('/')
+              navigate('/library')
             }}
             onClickMidi={(e) => {
               e.stopPropagation()

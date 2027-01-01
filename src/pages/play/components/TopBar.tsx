@@ -2,9 +2,15 @@ import { Tooltip } from '@/components'
 import { ArrowLeft, BarChart2, KeyboardMusic, Settings } from '@/icons'
 import { Song, SongConfig } from '@/types'
 import clsx from 'clsx'
+import { Maximize } from 'lucide-react'
 import React, { MouseEvent, PropsWithChildren } from 'react'
 import { Button, TooltipTrigger } from 'react-aria-components'
 import ViewSwitcher from './ViewSwitcher'
+
+export async function toggleFullscreen() {
+  if (document.fullscreenElement) await document.exitFullscreen()
+  else await document.documentElement.requestFullscreen?.()
+}
 
 type TopBarProps = {
   title?: string
@@ -69,6 +75,12 @@ export default function TopBar({
           </ButtonWithTooltip>
           <ButtonWithTooltip tooltip="Choose a MIDI device" onClick={onClickMidi}>
             <KeyboardMusic size={24} />
+          </ButtonWithTooltip>
+          <ButtonWithTooltip
+            tooltip="Full screen (F)"
+            onPress={() => void toggleFullscreen().catch(console.warn)}
+          >
+            <Maximize size={20} />
           </ButtonWithTooltip>
           <ButtonWithTooltip
             tooltip="Settings"

@@ -1,36 +1,73 @@
 import { getNote } from '@/features/theory'
-import { MidiStateEvent } from '@/types'
 import { isBrowser } from '@/utils'
-import * as tonejs from '@tonejs/midi'
 import { atom, getDefaultStore } from 'jotai'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { PerformanceState, record } from './performance'
+
+export { record } from './performance'
+
+let access: Promise<MIDIAccess | undefined> | undefined
+
+function getAccess() {
+  if (!isBrowser() || !navigator.requestMIDIAccess) return
+  return (access ??= navigator
+    .requestMIDIAccess({ sysex: false })
+    .then((midi) => {
+      midi.addEventListener('statechange', ({ port }) => {
+        if (!port) return
+        if (port.state === 'disconnected') {
+          if (port.type === 'input') {
+            enabledInputDevices.get(port.id)?.removeEventListener('midimessage', onMidiMessage)
+            enabledInputDevices.delete(port.id)
+            midiState.resetInput(port.id)
+            setEnabledIds(enabledInputIdsAtom, port.id, false)
+          } else {
+            enabledOutputDevices.delete(port.id)
+            setEnabledIds(enabledOutputIdsAtom, port.id, false)
+          }
+        } else restoreDevice(port)
+      })
+      for (const input of midi.inputs.values()) restoreDevice(input)
+      for (const output of midi.outputs.values()) restoreDevice(output)
+      if (![...midi.inputs.values()].some((device) => preference(device) !== null)) {
+        const piano = [...midi.inputs.values()].find(
+          (device) => /piano/i.test(device.name ?? '') && !/through/i.test(device.name ?? ''),
+        )
+        if (piano) enableInputMidiDevice(piano)
+      }
+      return midi
+    })
+    .catch((error) => {
+      access = undefined
+      if (error.name !== 'NotAllowedError') console.warn('MIDI unavailable', error)
+      return undefined
+    }))
+}
 
 export async function getMidiInputs(): Promise<MIDIInputMap> {
-  if (!isBrowser() || !window.navigator.requestMIDIAccess) {
-    return new Map()
-  }
-
-  try {
-    const midiAccess = await window.navigator.requestMIDIAccess()
-    return midiAccess.inputs
-  } catch (error) {
-    console.error('Error accessing MIDI devices: ' + error)
-    return new Map()
-  }
+  return (await getAccess())?.inputs ?? new Map()
 }
 
 export async function getMidiOutputs(): Promise<MIDIOutputMap> {
-  if (!isBrowser() || !window.navigator.requestMIDIAccess) {
-    return new Map()
-  }
+  return (await getAccess())?.outputs ?? new Map()
+}
 
+function preference(device: MIDIPort, enabled?: boolean) {
+  const key = 'sightread.midi.' + device.type + '.' + device.id
   try {
-    const midiAccess = await window.navigator.requestMIDIAccess({ sysex: false })
-    return midiAccess.outputs
-  } catch (error) {
-    console.error('Error accessing MIDI devices: ' + error)
-    return new Map()
+    if (enabled !== undefined) localStorage.setItem(key, String(enabled))
+    return localStorage.getItem(key)
+  } catch {
+    return null
   }
+}
+
+function restoreDevice(port: MIDIPort) {
+  if (preference(port) !== 'true') return
+  if (port.type === 'input' && enabledInputDevices.get(port.id) !== port)
+    enableInputMidiDevice(port as MIDIInput)
+  if (port.type === 'output' && enabledOutputDevices.get(port.id) !== port)
+    enableOutputMidiDevice(port as MIDIOutput)
 }
 
 type JotaiStore = ReturnType<typeof getDefaultStore>
@@ -64,12 +101,14 @@ export function isOutputMidiDeviceEnabled(device: MIDIOutput) {
 }
 
 export function enableInputMidiDevice(device: MIDIInput) {
+  preference(device, true)
   device.open()
   device.addEventListener('midimessage', onMidiMessage)
   enabledInputDevices.set(device.id, device)
   setEnabledIds(enabledInputIdsAtom, device.id, true)
 }
 export function enableOutputMidiDevice(device: MIDIOutput) {
+  preference(device, true)
   device.open()
   enabledOutputDevices.set(device.id, device)
   setEnabledIds(enabledOutputIdsAtom, device.id, true)
@@ -81,7 +120,9 @@ export function disableInputMidiDevice(deviceParam: MIDIInput) {
     return
   }
   device.removeEventListener('midimessage', onMidiMessage as any)
+  preference(device, false)
   device.close()
+  midiState.resetInput(device.id)
   enabledInputDevices.delete(device.id)
   setEnabledIds(enabledInputIdsAtom, device.id, false)
 }
@@ -92,24 +133,10 @@ export function disableOutputMidiDevice(deviceParam: MIDIOutput) {
     return
   }
   device.removeEventListener('midimessage', onMidiMessage as any)
+  preference(device, false)
   device.close()
   enabledOutputDevices.delete(device.id)
   setEnabledIds(enabledOutputIdsAtom, device.id, false)
-}
-
-setupMidiDeviceListeners()
-
-// Sets up listeners for all non-virtual MIDI input devices.
-// Skips "through" ports (often used for routing/echo) to avoid feedback loops.
-// Output devices are ignored by default and must be enabled manually.
-async function setupMidiDeviceListeners() {
-  const inputs = await getMidiInputs()
-  for (const device of inputs.values()) {
-    if (device.name?.toLowerCase().includes('through')) {
-      continue
-    }
-    enableInputMidiDevice(device)
-  }
 }
 
 export type MidiEvent = {
@@ -167,16 +194,15 @@ function getKeyConfig() {
 
 const keyboardConfig: { [key: string]: [string, number] } = getKeyConfig()
 
-class MidiState {
+class MidiState extends PerformanceState {
   octaveDiff = 0
-  pressedNotes = new Map<number, { time: number; vel: number }>()
-  keyPressedNotes = new Set<number>()
-  listeners: Array<Function> = []
 
-  handleKeyDown(e: KeyboardEvent) {
+  keyPressedNotes = new Set<number>()
+
+  handleKeyDown(e: KeyboardEvent, reserveFullscreen = false) {
     let { key, code, metaKey, ctrlKey, altKey } = e
 
-    if (metaKey || ctrlKey || altKey) {
+    if ((code === 'KeyF' && reserveFullscreen) || metaKey || ctrlKey || altKey) {
       return
     }
     if (!(code in keyboardConfig) && key !== 'ArrowUp' && key !== 'ArrowDown') {
@@ -193,11 +219,11 @@ class MidiState {
     }
 
     if (key === 'ArrowUp') {
-      this.octaveDiff = Math.min(4, this.octaveDiff + 2)
+      this.octaveDiff = Math.min(4, this.octaveDiff + 1)
       this.keyPressedNotes.forEach((n) => this.release(n))
       this.keyPressedNotes.clear()
     } else if (key === 'ArrowDown') {
-      this.octaveDiff = Math.max(-4, this.octaveDiff - 2)
+      this.octaveDiff = Math.max(-4, this.octaveDiff - 1)
       this.keyPressedNotes.forEach((n) => this.release(n))
       this.keyPressedNotes.clear()
     } else if (code in keyboardConfig) {
@@ -217,18 +243,17 @@ class MidiState {
       const [note, octave] = keyboardConfig[code]
       const computedOctave = octave + this.octaveDiff
       const computedNote = getNote(note + computedOctave)
-      this.keyPressedNotes.delete(computedNote)
-      this.release(computedNote)
+      if (this.keyPressedNotes.delete(computedNote)) this.release(computedNote)
     }
   }
 
-  getListenerProps(): {
+  getListenerProps(reserveFullscreen = false): {
     onKeyDown: React.KeyboardEventHandler
     onKeyUp: React.KeyboardEventHandler
     tabIndex: number
   } {
     return {
-      onKeyDown: (e: React.KeyboardEvent) => this.handleKeyDown(e as any),
+      onKeyDown: (e: React.KeyboardEvent) => this.handleKeyDown(e as any, reserveFullscreen),
       onKeyUp: (e: React.KeyboardEvent) => this.handleKeyUp(e as any),
       tabIndex: -1,
     }
@@ -238,23 +263,13 @@ class MidiState {
     return this.pressedNotes
   }
 
-  press(note: number, velocity: number) {
-    const time = Date.now()
-    this.pressedNotes.set(note, { time, vel: velocity })
-    this.notify({ note, velocity, type: 'down', time })
-  }
   pressOutput(note: number, volume: number) {
     for (const output of enabledOutputDevices) {
       const midiNoteOnCh1 = 144
-      const velocity = volume * 127
+      const velocity = Math.round(Math.max(0, Math.min(1, volume)) * 127)
       var data = [midiNoteOnCh1, note, velocity]
       output[1]?.send(data)
     }
-  }
-
-  release(note: number) {
-    this.pressedNotes.delete(note)
-    this.notify({ note, type: 'up', time: Date.now() })
   }
 
   releaseOutput(note: number) {
@@ -264,24 +279,18 @@ class MidiState {
       output[1]?.send(data)
     }
   }
-
-  notify(e: MidiStateEvent) {
-    this.listeners.forEach((fn) => fn(e))
-  }
-
-  subscribe(cb: (e: MidiStateEvent) => void) {
-    this.listeners.push(cb)
-  }
-
-  unsubscribe(cb: Function) {
-    let i = this.listeners.indexOf(cb)
-    this.listeners.splice(i, 1)
-  }
 }
 
 const midiState = new MidiState()
+void getAccess()
 
 function onMidiMessage(e: MIDIMessageEvent) {
+  const input = (e.currentTarget as MIDIInput).id
+  if (!e.data) return
+  if (e.data.length === 3 && e.data[0] >>> 4 === 11 && e.data[1] === 64) {
+    midiState.setSustainPedal(e.data[2], input)
+    return
+  }
   const msg: MidiEvent | null = parseMidiMessage(e)
   if (!msg) {
     return
@@ -289,70 +298,22 @@ function onMidiMessage(e: MIDIMessageEvent) {
 
   const { note, velocity } = msg
   if (msg.type === 'on' && msg.velocity > 0) {
-    midiState.press(note, velocity)
+    midiState.press(note, velocity, input)
   } else {
-    midiState.release(note)
-  }
-}
-
-// This function doesn't yet handle notes left open when record was clicked. It
-// should close those notes.
-function midiEventsToMidi(events: MidiEvent[]) {
-  const midi = new tonejs.Midi()
-  const track = midi.addTrack()
-  const openNotes = new Map<number, MidiEvent>()
-  for (const event of events) {
-    if (event.type === 'on') {
-      openNotes.set(event.note, event)
-    } else {
-      const start = openNotes.get(event.note)
-      if (!start) {
-        continue
-      }
-      openNotes.delete(event.note)
-      const end = event
-      track.addNote({
-        midi: start.note,
-        time: start.timeStamp / 1000,
-        duration: (end.timeStamp - start.timeStamp) / 1000,
-        velocity: start.velocity,
-        noteOffVelocity: end.velocity,
-      })
-    }
-  }
-
-  return midi.toArray()
-}
-
-export function record(midiState: MidiState) {
-  const recording: MidiEvent[] = []
-  // Offset times so first note in the recording occurs at ts=0
-  let initialTime: number | null = null
-  function listener(midiStateEvent: MidiStateEvent) {
-    if (initialTime === null) {
-      initialTime = midiStateEvent.time
-    }
-    const midiEvent: MidiEvent = {
-      type: midiStateEvent.type === 'down' ? 'on' : 'off',
-      velocity: midiStateEvent.velocity ?? 127,
-      note: midiStateEvent.note,
-      timeStamp: midiStateEvent.time - initialTime!,
-    }
-    recording.push(midiEvent)
-  }
-  midiState.subscribe(listener)
-  return () => {
-    midiState.unsubscribe(listener)
-    if (recording.length > 0) {
-      return midiEventsToMidi(recording)
-    }
-    return null
+    midiState.release(note, input)
   }
 }
 
 export function useRecordMidi(state = midiState) {
   const [isRecording, setIsRecording] = useState(false)
   const recordCb = useRef<(() => Uint8Array | null) | null>(null)
+  useEffect(
+    () => () => {
+      recordCb.current?.()
+      recordCb.current = null
+    },
+    [],
+  )
   function startRecording() {
     setIsRecording(true)
     // Cleanup whatever recording was already happening
