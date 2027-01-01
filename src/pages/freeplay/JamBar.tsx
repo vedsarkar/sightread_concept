@@ -50,10 +50,10 @@ export default function JamBar() {
     }
   }, [code, entry])
   const host = players.some((p) => p.id === self && p.host)
-  const button = 'rounded-lg bg-violet-600 px-3 py-1.5 font-semibold text-white hover:bg-violet-500'
+  const button = 'primary-action w-full rounded-md px-3 py-1.5 font-semibold'
   return (
     <div
-      className="flex flex-wrap items-center gap-3 border-b border-white/10 bg-[#1c1b23] px-4 py-2 text-sm text-gray-200"
+      className="flex flex-col gap-3 pt-3 text-sm"
       onKeyDown={(e) => {
         if ((e.target as HTMLElement).matches('input')) e.stopPropagation()
       }}
@@ -61,14 +61,13 @@ export default function JamBar() {
         if ((e.target as HTMLElement).matches('input')) e.stopPropagation()
       }}
     >
-      <strong>{code ? 'Jam' : 'Free Play'}</strong>
       {!players.length ? (
         <>
           <input
             aria-label="Your name"
             placeholder="Your name"
             maxLength={32}
-            className="w-32 rounded-md bg-white/10 px-3 py-1.5"
+            className="w-full rounded-md bg-white/10 px-3 py-1.5"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
@@ -78,7 +77,7 @@ export default function JamBar() {
           >
             {code ? 'Join jam' : 'Start a jam'}
           </button>
-          <span className="text-xs text-zinc-400">
+          <span className="-order-1 text-xs leading-relaxed text-zinc-400">
             Jams share notes and pedal events with other players, using the room server when a
             direct connection is unavailable.
           </span>

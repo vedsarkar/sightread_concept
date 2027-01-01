@@ -18,7 +18,6 @@ import {
   usePlayerState,
   useSongSettings,
   useWakeLock,
-  useWindowWidth,
 } from '@/hooks'
 import { MidiStateEvent, SongSource } from '@/types'
 import { round } from '@/utils'
@@ -32,6 +31,7 @@ import { SettingsPanel, TopBar } from './components'
 import CountdownOverlay from './components/CountdownOverlay'
 import { MidiModal } from './components/MidiModal'
 import PracticeProgress from './components/PracticeProgress'
+import { SaveSharedSong } from './components/SaveSharedSong'
 import { StatsPopup } from './components/StatsPopup'
 import TimelineStrip from './components/TimelineStrip'
 import { toggleFullscreen } from './components/TopBar'
@@ -122,10 +122,8 @@ export default function PlaySongPage() {
 
   const player = usePlayer()
   const [isMidiModalOpen, setMidiModal] = useState(false)
-  const width = useWindowWidth()
-  const [statsOverride, setStatsOverride] = useState<boolean>()
-  const statsVisible = statsOverride ?? (practice && width >= 1024)
-  const setStatsVisible = setStatsOverride
+  const [statsVisible, setStatsVisible] = useState(false)
+
   const [isSettingsOpen, setSettingsOpen] = useState(false)
   const playerState = usePlayerState()
   const countdownTotal = useAtomValue(player.countdownTotal)
@@ -439,7 +437,7 @@ export default function PlaySongPage() {
               const params = new URLSearchParams(searchParams)
               if (practice) params.delete('mode')
               else params.set('mode', 'practice')
-              setStatsVisible(undefined)
+              setStatsVisible(false)
               setSearchParams(params, { replace: true })
             }}
             title={songMeta?.title}
@@ -466,6 +464,7 @@ export default function PlaySongPage() {
             songConfig.visualization !== 'falling-notes' ? 'bg-white' : 'bg-[#0f1014]',
           )}
         >
+          {source === 'base64' && !isRecording && song && <SaveSharedSong key={id} data={id} />}
           <SongVisualizer
             song={song}
             config={songConfig}
@@ -481,7 +480,7 @@ export default function PlaySongPage() {
             </div>
           )}
           {!isRecording && isSettingsOpen ? (
-            <div className="absolute top-0 right-0 h-full w-[min(360px,100vw)] border-l border-[#2b2a33] bg-[#121016] shadow-2xl">
+            <div className="site-surface absolute top-0 right-0 h-full w-[min(360px,100vw)] border-l border-[#2b2a33] bg-[#121016] shadow-2xl">
               <SettingsPanel
                 onChange={setSongConfig}
                 config={songConfig}
@@ -494,7 +493,7 @@ export default function PlaySongPage() {
           ) : null}
         </div>
         {!isRecording && (
-          <div className="bg-[#141419]">
+          <div className="site-surface bg-[var(--paper)]">
             {practice && song && (
               <PracticeProgress
                 song={song}
@@ -518,6 +517,14 @@ export default function PlaySongPage() {
               isLooping={isLooping}
             />
             <TransportBar
+              hand={hand}
+              onHand={(value) =>
+                setSongConfig({ ...songConfig, left: value !== 'right', right: value !== 'left' })
+              }
+              countdown={countdownEnabled}
+              onCountdown={() =>
+                setSongConfig({ ...songConfig, countdownEnabled: !countdownEnabled })
+              }
               isPlaying={playerState.playing}
               isLoading={!playerState.canPlay}
               onTogglePlaying={() => player.toggle()}

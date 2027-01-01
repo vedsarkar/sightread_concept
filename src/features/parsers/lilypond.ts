@@ -11,8 +11,12 @@ const ticks = (r: Rational) => Math.round(ratio(r) * divisions * 4)
 const escape = (s: string) =>
   s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 
-export async function convertLilypond(source: string, signal: AbortSignal) {
-  const result = await compile(source, { signal })
+export async function convertLilypond(
+  source: string,
+  signal: AbortSignal,
+  project?: { files: Record<string, string>; filename: string },
+) {
+  const result = await compile(source, { signal, ...project })
   const bytes = Object.entries(result.files).find(([name]) => name.endsWith('.events.json'))?.[1]
   if (!bytes) throw Error('No score found in the source.')
   const document = decodeEventDocument(new TextDecoder().decode(bytes))

@@ -9,9 +9,9 @@ export function Article({
 }: PropsWithChildren<{ header: string; first?: string | null }>) {
   return (
     <article id={slugify(header)}>
-      <h1 className="text-3xl font-bold">{header}</h1>
+      <h1 className="text-3xl font-black tracking-tight">{header}</h1>
       <Sizer height={8} />
-      <div aria-hidden className="border-purple-primary border" />
+      <div aria-hidden className="border-b border-white/5" />
       <Sizer height={16} />
       {first && (
         <>
@@ -19,7 +19,7 @@ export function Article({
           <Sizer height={16} />
         </>
       )}
-      <div className="flex flex-col gap-3">{children}</div>
+      <div className="flex flex-col gap-4 leading-relaxed">{children}</div>
     </article>
   )
 }

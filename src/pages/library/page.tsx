@@ -1,13 +1,14 @@
-import { AppBar, Modal } from '@/components'
+import { AppBar, Modal, Popover } from '@/components'
 import { useSongManifest } from '@/features/data/library'
 import { isInitializedAtom } from '@/features/persist/persistence'
 import { useEventListener, useWindowWidth } from '@/hooks'
 import { Level, SongMetadata } from '@/types'
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
-import { FolderOpen } from 'lucide-react'
+import { ChevronDown, Files, FolderOpen } from 'lucide-react'
 import { PropsWithChildren, useMemo, useState } from 'react'
 import { useFilter } from 'react-aria'
+import { Button, Menu, MenuItem, MenuTrigger } from 'react-aria-components'
 import { createSearchParams, useNavigate, useParams } from 'react-router'
 import { Table } from './components'
 import ManageFoldersForm from './components/AddFolderForm'
@@ -51,7 +52,7 @@ function filterPath(filter: Filter) {
 function matches(song: SongMetadata, filter: Filter) {
   switch (filter.kind) {
     case 'all':
-      return true
+      return song.source === 'builtin'
     case 'files':
       return song.source !== 'builtin'
     case 'level':
@@ -73,9 +74,10 @@ function countBy(songs: SongMetadata[], key: (s: SongMetadata) => string | undef
 export default function LibraryPage() {
   const songs = useSongManifest()
   const isInitialized = useAtomValue(isInitializedAtom)
-  const [isImportOpen, setImportOpen] = useState(false)
+  const [importMode, setImportMode] = useState<'files' | 'folder'>()
   const path = useParams()['*'] ?? ''
   const { contains } = useFilter({ sensitivity: 'base' })
+  const [keyFilter, setKeyFilter] = useState('')
   const [style, setStyle] = useState('')
   const [format, setFormat] = useState('')
   const [length, setLength] = useState('')
@@ -86,7 +88,7 @@ export default function LibraryPage() {
   const navigate = useNavigate()
 
   useEventListener<KeyboardEvent>('keydown', (event) => {
-    if (event.key === 'Escape') setImportOpen(false)
+    if (event.key === 'Escape') setImportMode(undefined)
   })
 
   const levelCounts = useMemo(() => countBy(songs, (s) => s.level), [songs])
@@ -106,6 +108,7 @@ export default function LibraryPage() {
   const filter = filters.find((f) => filterPath(f) === path) ?? filters[0]
   function setFilter(next: Filter) {
     setSelectedId(undefined)
+    setKeyFilter('')
     setStyle('')
     setFormat('')
     setLength('')
@@ -115,15 +118,51 @@ export default function LibraryPage() {
   const formatOf = (s: SongMetadata) => s.file.split('.').pop()?.toLowerCase() ?? ''
   const lengthOf = (s: SongMetadata) =>
     s.duration < 60 ? 'Under 1 min' : s.duration <= 180 ? '1–3 min' : 'Over 3 min'
+  const facets = [
+    {
+      label: 'Style',
+      value: style,
+      set: setStyle,
+      values: [...new Set(songs.map((s) => s.style ?? '').filter(Boolean))].sort(),
+    },
+    {
+      label: 'Key',
+      value: keyFilter,
+      set: setKeyFilter,
+      values: [...new Set(songs.map((s) => s.keySignature ?? '').filter(Boolean))].sort(),
+    },
+    {
+      label: 'Length',
+      value: length,
+      set: setLength,
+      values: ['Under 1 min', '1–3 min', 'Over 3 min'],
+    },
+    {
+      label: 'Format',
+      value: format,
+      set: setFormat,
+      values: [...new Set(songs.map(formatOf))].sort(),
+    },
+  ]
+  const availableFacets = facets.filter((f) =>
+    filter.kind === 'files' ? f.label !== 'Style' : f.label !== 'Format',
+  )
   const rows = songs.filter(
     (s) =>
       matches(s, filter) &&
-      (!style || s.style === style) &&
-      (!format || formatOf(s) === format) &&
+      (!keyFilter || s.keySignature === keyFilter) &&
+      (filter.kind === 'files' || !style || s.style === style) &&
+      (filter.kind !== 'files' || !format || formatOf(s) === format) &&
       (!length || lengthOf(s) === length) &&
       (!search || contains(s.title, search) || contains(s.composer ?? '', search)),
   )
-  const selected = rows.find((s) => s.id === selectedId) ?? rows[0]
+  const selected =
+    rows.find((s) => s.id === selectedId) ??
+    [...rows].sort(
+      (a, b) =>
+        LEVELS.findIndex((l) => l.id === a.level) - LEVELS.findIndex((l) => l.id === b.level) ||
+        a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }),
+    )[0]
 
   const selectRow = (id: string) => {
     const song = songs.find((s) => s.id === id)
@@ -143,31 +182,32 @@ export default function LibraryPage() {
     <>
       <title>Library | Sightread</title>
       <Modal
-        show={isImportOpen}
-        onClose={() => setImportOpen(false)}
+        show={!!importMode}
+        onClose={() => setImportMode(undefined)}
         className="w-[min(100vw,500px)]"
       >
         <div className="max-h-[85vh] overflow-auto rounded-xl bg-white">
-          <ImportFiles
-            onDone={() => {
-              setImportOpen(false)
-              setFilter({ kind: 'files' })
-            }}
-          />
-          {'showDirectoryPicker' in globalThis && (
-            <ManageFoldersForm onClose={() => setImportOpen(false)} />
+          {importMode === 'files' ? (
+            <ImportFiles
+              onDone={() => {
+                setImportMode(undefined)
+                setFilter({ kind: 'files' })
+              }}
+            />
+          ) : (
+            <ManageFoldersForm onClose={() => setImportMode(undefined)} />
           )}
         </div>
       </Modal>
-      <div className="site-surface flex h-screen w-full flex-col overflow-hidden bg-[#0f1014] text-gray-200">
+      <div className="site-surface flex h-screen w-full flex-col overflow-hidden bg-[var(--paper)] text-gray-200">
         <div className="shrink-0">
           <AppBar />
         </div>
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 p-4 md:grid-cols-[200px_1fr] xl:grid-cols-[200px_1fr_380px]">
-          <nav className="hidden min-h-0 flex-col gap-1 overflow-y-auto text-sm md:flex">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 px-5 py-3 md:grid-cols-[170px_minmax(0,1fr)] xl:grid-cols-[170px_minmax(0,1fr)_380px]">
+          <nav className="-my-3 -ml-3 hidden min-h-0 flex-col overflow-y-auto border-r border-[var(--rule)] py-3 pr-2 text-[13px] md:flex">
             <FilterItem
               active={isActive({ kind: 'all' })}
-              count={songs.length}
+              count={songs.length - fileCount}
               onPress={() => setFilter({ kind: 'all' })}
             >
               All pieces
@@ -179,39 +219,82 @@ export default function LibraryPage() {
             >
               My files
             </FilterItem>
-            <SidebarHeading>Level</SidebarHeading>
-            {LEVELS.map(({ id, label }) => (
-              <FilterItem
-                key={id}
-                active={isActive({ kind: 'level', level: id })}
-                count={levelCounts.get(id) ?? 0}
-                onPress={() => setFilter({ kind: 'level', level: id })}
-              >
-                {label}
-              </FilterItem>
-            ))}
-            <SidebarHeading>Composer</SidebarHeading>
-            {visibleComposers.map(([composer, count]) => (
-              <FilterItem
-                key={composer}
-                active={isActive({ kind: 'composer', composer })}
-                count={count}
-                onPress={() => setFilter({ kind: 'composer', composer })}
-              >
-                {composer}
-              </FilterItem>
-            ))}
-            {composers.length > COMPOSERS_SHOWN && (
-              <button
-                className="px-3 py-1 text-left text-xs text-gray-500 hover:text-gray-300"
-                onClick={() => setShowAllComposers((v) => !v)}
-              >
-                {showAllComposers ? 'Show fewer' : `All ${composers.length} composers`}
-              </button>
+            <div className="mt-4 px-2 text-xs text-gray-500">Filters</div>
+            <Facet title="Level" expanded>
+              {LEVELS.map(({ id, label }) => (
+                <FilterItem
+                  key={id}
+                  active={isActive({ kind: 'level', level: id })}
+                  count={levelCounts.get(id) ?? 0}
+                  onPress={() => setFilter({ kind: 'level', level: id })}
+                >
+                  {label}
+                </FilterItem>
+              ))}
+            </Facet>
+            {availableFacets.map((f) =>
+              f.label === 'Format' ? (
+                <select
+                  key={f.label}
+                  aria-label="Format"
+                  value={f.value}
+                  onChange={(e) => f.set(e.target.value)}
+                  className="mt-1 rounded p-1 text-xs"
+                >
+                  <option value="">Format</option>
+                  {f.values.map((v) => (
+                    <option key={v} value={v}>
+                      {v.toUpperCase()}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <Facet key={f.label} title={f.value || f.label}>
+                  {f.values.map((v) => (
+                    <button
+                      key={v}
+                      aria-pressed={v === f.value}
+                      className="w-full rounded px-2 py-1 text-left hover:bg-white/10 aria-pressed:bg-white/10"
+                      onClick={() => f.set(f.value === v ? '' : v)}
+                    >
+                      {v}
+                    </button>
+                  ))}
+                </Facet>
+              ),
             )}
+            <Facet title="Composer" expanded>
+              {visibleComposers.map(([composer, count]) => (
+                <FilterItem
+                  key={composer}
+                  active={isActive({ kind: 'composer', composer })}
+                  count={count}
+                  onPress={() => setFilter({ kind: 'composer', composer })}
+                >
+                  {composer.replace(
+                    /^(.+) (\S+)$/,
+                    (_, first, last) =>
+                      first
+                        .split(' ')
+                        .map((word: string) => word[0] + '.')
+                        .join(' ') +
+                      ' ' +
+                      last,
+                  )}
+                </FilterItem>
+              ))}
+              {composers.length > COMPOSERS_SHOWN && (
+                <button
+                  className="px-3 py-1 text-left text-xs text-gray-500 hover:text-gray-300"
+                  onClick={() => setShowAllComposers((v) => !v)}
+                >
+                  {showAllComposers ? 'Show fewer' : `All ${composers.length} composers`}
+                </button>
+              )}
+            </Facet>
           </nav>
 
-          <main className="flex min-h-0 min-w-0 flex-col gap-3">
+          <main className="flex min-h-0 min-w-0 flex-col gap-2">
             <select
               aria-label="Filter library"
               className="rounded bg-zinc-800 p-2 md:hidden"
@@ -232,59 +315,61 @@ export default function LibraryPage() {
             </select>
             <div className="flex items-center gap-3">
               <SearchBox placeholder="Search pieces, composers…" onSearch={setSearch} />
-              <button
-                className="inline-flex shrink-0 items-center gap-2 rounded-md border border-white/10 bg-[#17161d] px-3 py-2 text-sm font-medium text-gray-200 hover:bg-white/5"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  setImportOpen(true)
-                }}
-              >
-                <FolderOpen className="h-4 w-4" />
-                Import
-              </button>
+              <MenuTrigger>
+                <Button className="inline-flex shrink-0 items-center gap-2 rounded-md border border-white/10 px-3 py-2 text-sm font-medium shadow-sm">
+                  <Files size={15} />
+                  Import
+                  <ChevronDown size={14} />
+                </Button>
+                <Popover
+                  placement="bottom end"
+                  className="site-surface w-48 rounded-lg border p-2 shadow-lg"
+                >
+                  <Menu aria-label="Import scores" className="text-sm outline-none">
+                    <MenuItem
+                      className="flex items-center gap-2 rounded p-2 outline-none data-[focused]:bg-[var(--wash)]"
+                      onAction={() => setImportMode('files')}
+                    >
+                      <Files size={16} />
+                      Music files
+                    </MenuItem>
+                    {'showDirectoryPicker' in globalThis && (
+                      <MenuItem
+                        className="flex items-center gap-2 rounded p-2 outline-none data-[focused]:bg-[var(--wash)]"
+                        onAction={() => setImportMode('folder')}
+                      >
+                        <FolderOpen size={16} />
+                        Folder
+                      </MenuItem>
+                    )}
+                  </Menu>
+                </Popover>
+              </MenuTrigger>
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              {[
-                {
-                  label: 'Style',
-                  value: style,
-                  set: setStyle,
-                  values: [...new Set(songs.map((s) => s.style ?? '').filter(Boolean))].sort(),
-                },
-                {
-                  label: 'Length',
-                  value: length,
-                  set: setLength,
-                  values: ['Under 1 min', '1–3 min', 'Over 3 min'],
-                },
-                {
-                  label: 'Format',
-                  value: format,
-                  set: setFormat,
-                  values: [...new Set(songs.map(formatOf))].sort(),
-                },
-              ].map((f) => (
+            <div className="flex flex-wrap gap-1 text-xs md:hidden">
+              {availableFacets.map((f) => (
                 <select
                   key={f.label}
                   aria-label={f.label}
-                  className="max-w-32 rounded-md border border-white/10 bg-[#191a20] p-2"
+                  className="max-w-24 rounded border border-white/10 p-1"
                   value={f.value}
                   onChange={(e) => f.set(e.target.value)}
                 >
                   <option value="">{f.label}</option>
                   {f.values.map((v) => (
-                    <option key={v} value={v}>
-                      {f.label === 'Format' ? v.toUpperCase() : v}
-                    </option>
+                    <option key={v}>{v}</option>
                   ))}
                 </select>
               ))}
-              <span className="ml-auto text-zinc-400" role="status">
-                {rows.length} of {songs.length}
-              </span>
             </div>
             {isInitialized ? (
-              <Table rows={rows} selectedId={selected?.id} onSelectRow={selectRow} />
+              <Table
+                key={JSON.stringify([path, search, style, keyFilter, length, format])}
+                rows={rows}
+                previewEnabled={windowWidth >= PREVIEW_MIN_WIDTH}
+                selectedId={selected?.id}
+                onSelectRow={selectRow}
+              />
             ) : (
               <TableSkeleton />
             )}
@@ -299,14 +384,20 @@ export default function LibraryPage() {
   )
 }
 
-function SidebarHeading({ children }: PropsWithChildren) {
+function Facet({
+  title,
+  children,
+  expanded = false,
+}: PropsWithChildren<{ title: string; expanded?: boolean }>) {
   return (
-    <h3 className="mt-4 mb-1 px-3 text-xs font-semibold tracking-wider text-gray-500 uppercase">
-      {children}
-    </h3>
+    <details open={expanded} className="my-1">
+      <summary className="cursor-pointer truncate px-2 py-1 font-semibold marker:text-gray-500">
+        {title}
+      </summary>
+      <div className="pl-4">{children}</div>
+    </details>
   )
 }
-
 function FilterItem({
   children,
   active,
@@ -318,7 +409,7 @@ function FilterItem({
       onClick={onPress}
       aria-pressed={active}
       className={clsx(
-        'flex items-center justify-between rounded-md px-3 py-1.5 text-left transition-colors',
+        'flex w-full items-center justify-between rounded-md px-2 py-1 text-left transition-colors',
         active ? 'bg-white/10 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200',
       )}
     >

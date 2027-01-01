@@ -261,7 +261,7 @@ export class Player {
       // setTrackVolume must be called after synths have been set
       Object.entries(song.tracks).forEach(([trackId]) => {
         const vol = songConfig.tracks[+trackId]?.sound ? 1 : 0
-        this.setTrackVolume(+trackId, vol)
+        this.setTrackVolume(+trackId, vol * this.store.get(this.volume))
       })
       this.store.set(this.state, 'Paused')
     })
@@ -454,7 +454,16 @@ export class Player {
     this.playing.forEach((note) => this.playNote(note))
   }
 
+  // Preview solos silence the other hand. Practice still plays accompaniment.
+  private soloPreview = false
+  setPreviewHand(hand: 'left' | 'right' | 'both' | 'none') {
+    this.setHand(hand)
+    this.soloPreview = hand === 'left' || hand === 'right'
+    if (this.soloPreview) this.stopNotes(this.playing.filter((n) => !this.isActiveHand(n)))
+  }
+
   playNote(note: SongNote) {
+    if (this.soloPreview && !this.isActiveHand(note)) return
     this.synths[note.track].playNote(this.getTransposedMidi(note.midiNote), note.velocity)
   }
 

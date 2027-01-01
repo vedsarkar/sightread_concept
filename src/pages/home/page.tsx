@@ -1,27 +1,35 @@
 import { AppBar, MarketingFooter } from '@/components'
 import manifest from '@/manifest.json'
-import { ArrowRight, FileMusic, KeyboardMusic, Repeat2 } from 'lucide-react'
+import { ArrowRight, Bell, FileMusic, KeyboardMusic, Repeat2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { LEVELS } from '../library/levels'
 import { FeaturedSongsPreview } from './FeaturedSongsPreview'
 
 export default function Home() {
   return (
-    <div className="site-surface min-h-screen bg-[#101115] text-zinc-100">
+    <div className="site-surface min-h-screen bg-[var(--paper)] text-zinc-100">
       <AppBar />
-      <main className="mx-auto max-w-7xl px-5 py-12 md:px-10 lg:py-20">
-        <div className="grid items-center gap-10 lg:grid-cols-[2fr_3fr]">
+      <main className="mx-auto max-w-[1440px] overflow-hidden px-5 py-12 md:px-[5.35vw] lg:py-16">
+        <div className="grid items-center gap-10 lg:-mr-[4vw] lg:grid-cols-[44%_minmax(0,1fr)]">
           <section>
-            <h1 className="text-5xl font-semibold tracking-tight text-balance lg:text-6xl">
+            <Link
+              to="/updates/becoming-an-app"
+              className="mb-5 flex items-center gap-2 font-serif text-lg italic opacity-70"
+            >
+              <Bell size={15} />
+              Big things coming soon.{' '}
+              <span className="underline underline-offset-4">See announcement</span>
+            </Link>
+            <h1 className="max-w-[450px] font-serif text-5xl leading-none font-black tracking-[-0.045em] text-balance lg:text-[52px]">
               Practice piano with sheet music.
             </h1>
-            <p className="mt-6 max-w-md text-lg leading-relaxed text-zinc-300">
-              Follow the score, slow down a difficult passage or practice one hand at a time.
-              Connect a MIDI keyboard for feedback as you play.
+            <p className="mt-6 max-w-md text-base leading-relaxed text-zinc-300">
+              Follow real notation at your own pace. Slow the tempo, loop a passage, practice hands
+              individually, then put them back together.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-6">
               <Link
-                className="inline-flex items-center gap-3 rounded-xl bg-violet-600 px-5 py-3 font-semibold text-white hover:bg-violet-500"
+                className="primary-action inline-flex items-center gap-3 rounded-md px-6 py-3 font-semibold"
                 to="/library"
               >
                 See Library <ArrowRight size={18} />
@@ -33,7 +41,7 @@ export default function Home() {
           </section>
           <FeaturedSongsPreview />
         </div>
-        <section className="my-16 border-y border-white/10 py-10">
+        <section className="my-20 border-y border-white/10 py-20 lg:py-32">
           <div className="flex items-center justify-between">
             <h2 className="text-2xl font-semibold">Built-in library</h2>
             <Link className="text-violet-300" to="/library">
@@ -47,7 +55,7 @@ export default function Home() {
                 <Link
                   key={id}
                   to={'/library/levels/' + id}
-                  className="rounded-xl border border-white/10 bg-[#1b1c22] p-4 hover:border-violet-400"
+                  className="rounded-xl border border-white/10 bg-[var(--paper)] p-4 hover:border-violet-400"
                 >
                   <div className="mb-4 flex items-end gap-1">
                     {LEVELS.map((l, j) => (

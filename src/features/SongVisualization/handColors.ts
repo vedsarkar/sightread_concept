@@ -1,7 +1,7 @@
 export const HAND_COLORS = {
   right: {
-    black: '#5b3ad6',
-    white: '#7b5ff0',
+    black: '#205ea6',
+    white: '#4385be',
   },
   left: {
     black: '#d1642e',

@@ -28,6 +28,12 @@ export default function PracticeProgress({
     player.onBar = (result) => {
       hits += result.hits
       total += result.total
+      if (result.total && result.accuracy >= 90 && player.getBpmModifierValue() >= 1) {
+        const key = 'mastery/' + piece
+        const mastered = Storage.get<Record<number, number>>(key) ?? {}
+        if (result.accuracy > (mastered[result.number] ?? 0))
+          Storage.set(key, { ...mastered, [result.number]: result.accuracy })
+      }
       if (result.total && result.accuracy > (scores[result.number] ?? -1)) {
         scores = { ...scores, [result.number]: result.accuracy }
         Storage.set(sessionKey, scores)
@@ -66,7 +72,7 @@ export default function PracticeProgress({
   return (
     <section
       aria-label="Practice progress"
-      className="flex items-center gap-3 bg-[#21212b] px-3 py-1 text-xs text-gray-100"
+      className="flex items-center gap-3 bg-[var(--paper)] px-3 py-1 text-xs text-gray-100"
     >
       <span className="shrink-0">
         Bar {bar} · Best {best[bar] == null ? '—' : best[bar] + '%'}

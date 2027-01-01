@@ -194,6 +194,13 @@ function getKeyConfig() {
 
 const keyboardConfig: { [key: string]: [string, number] } = getKeyConfig()
 
+export const keyLabels = new Map(
+  Object.entries(keyboardConfig).map(([code, [note, octave]]) => [
+    getNote(note + octave),
+    code.slice(-1),
+  ]),
+)
+
 class MidiState extends PerformanceState {
   octaveDiff = 0
 

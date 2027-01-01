@@ -11,33 +11,41 @@ import { levelIndex, LevelLabel } from '../../levels'
 
 type SongsTableProps = {
   rows: SongMetadata[]
+  previewEnabled: boolean
   selectedId?: string
   onSelectRow: (id: string) => void
 }
 
-type SortColumn = 'title' | 'level' | 'duration'
+type SortColumn = 'composer' | 'title' | 'level' | 'duration'
 
 type SortState = {
   column: SortColumn
   direction: 'ascending' | 'descending'
 }
 
-const headerClass =
-  'border-b border-white/10 px-2 sm:px-4 py-2 text-xs font-semibold tracking-wider text-gray-500 uppercase'
+const headerClass = 'border-b border-white/10 px-2 py-1.5 text-xs font-semibold text-gray-500'
 
-export default function Table({ rows, selectedId, onSelectRow }: SongsTableProps) {
+export default function Table({ rows, selectedId, onSelectRow, previewEnabled }: SongsTableProps) {
   const collator = useCollator({ numeric: true, sensitivity: 'base' })
   const [sortDescriptor, setSortDescriptor] = useState<SortState>({
     column: 'level',
     direction: 'ascending',
   })
 
+  const [page, setPage] = useState(0)
+  const pageSize = 40
+  const pages = Math.max(1, Math.ceil(rows.length / pageSize))
+  const current = Math.min(page, pages - 1)
+  const offset = current * pageSize
+  const showProgress = rows.some((row) => row.source !== 'builtin')
   const sorted = useMemo(() => {
     const next = [...rows]
     const { column, direction } = sortDescriptor
     next.sort((a, b) => {
       let cmp = 0
-      if (column === 'duration') {
+      if (column === 'composer') {
+        cmp = collator.compare(a.composer ?? '', b.composer ?? '')
+      } else if (column === 'duration') {
         cmp = a.duration - b.duration
       } else if (column === 'level') {
         cmp = levelIndex(a.level) - levelIndex(b.level)
@@ -52,42 +60,50 @@ export default function Table({ rows, selectedId, onSelectRow }: SongsTableProps
 
   return (
     <div
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-white/10 bg-[#17161d]"
+      className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--paper)]"
       style={{ fontVariantNumeric: 'tabular-nums' }}
     >
       <div className="flex min-h-0 flex-1 flex-col">
         <RacTable
           aria-label="Songs"
-          className="flex h-full w-full flex-col text-sm"
+          className="flex h-full w-full flex-col text-[13px]"
           sortDescriptor={sortDescriptor}
-          onSortChange={(descriptor) =>
+          onSortChange={(descriptor) => {
+            setPage(0)
             setSortDescriptor({
               column: descriptor.column as SortColumn,
               direction: descriptor.direction as SortState['direction'],
             })
-          }
+          }}
         >
-          <TableHeader className="table w-full table-fixed bg-[#1c1b23]">
+          <TableHeader className="table w-full table-fixed bg-[var(--paper)]">
             <Column id="title" isRowHeader allowsSorting className={clsx(headerClass, 'text-left')}>
               {({ sortDirection }) => <SortHeader label="Piece" sortDirection={sortDirection} />}
             </Column>
             <Column
+              id="composer"
+              allowsSorting={!showProgress}
+              className={clsx(headerClass, 'hidden w-40 text-left lg:table-cell')}
+            >
+              {({ sortDirection }) =>
+                showProgress ? (
+                  'Progress'
+                ) : (
+                  <SortHeader label="Composer" sortDirection={sortDirection} />
+                )
+              }
+            </Column>
+            <Column
               id="level"
               allowsSorting
-              className={clsx(headerClass, 'w-24 text-left sm:w-40')}
+              className={clsx(headerClass, 'w-24 text-left sm:w-32')}
             >
               {({ sortDirection }) => <SortHeader label="Level" sortDirection={sortDirection} />}
             </Column>
             <Column
-              id="progress"
-              className={clsx(headerClass, 'hidden w-28 text-left lg:table-cell')}
-            >
-              Progress
-            </Column>
-            <Column
               id="duration"
               allowsSorting
-              className={clsx(headerClass, 'w-16 text-right sm:w-24')}
+              className={clsx(headerClass, 'w-16 text-right sm:w-20')}
             >
               {({ sortDirection }) => (
                 <SortHeader label="Length" sortDirection={sortDirection} alignRight />
@@ -96,7 +112,9 @@ export default function Table({ rows, selectedId, onSelectRow }: SongsTableProps
           </TableHeader>
           <TableBody
             className="block flex-1 overflow-y-auto"
-            items={sorted}
+            key={current}
+            dependencies={[selectedId, showProgress]}
+            items={sorted.slice(offset, offset + pageSize)}
             renderEmptyState={() => <div className="p-6 text-gray-400">No pieces match.</div>}
           >
             {(item) => (
@@ -105,25 +123,30 @@ export default function Table({ rows, selectedId, onSelectRow }: SongsTableProps
                 className={clsx(
                   'table w-full table-fixed cursor-pointer text-gray-200 outline-none',
                   'hover:bg-white/5 data-[focus-visible]:bg-white/5',
-                  item.id === selectedId && 'bg-violet-500/15 shadow-[inset_2px_0_0_#8b5cf6]',
+                  item.id === selectedId && 'bg-[var(--wash)] shadow-[inset_2px_0_0_#8b5cf6]',
                 )}
                 onAction={() => onSelectRow(item.id)}
               >
-                <Cell className="border-b border-white/5 px-2 py-2 sm:px-4">
+                <Cell className="border-b border-white/5 px-2 py-1.5 sm:px-2">
                   <span className="block truncate whitespace-nowrap">
                     {item.title}
                     {item.composer && (
-                      <span className="ml-2 text-xs text-gray-500">{item.composer}</span>
+                      <span
+                        className={clsx('ml-2 text-xs text-gray-500', !showProgress && 'lg:hidden')}
+                      >
+                        {item.composer}
+                      </span>
                     )}
                   </span>
                 </Cell>
-                <Cell className="border-b border-white/5 px-2 py-2 text-gray-400 sm:px-4">
+                <Cell className="hidden w-40 truncate border-b border-white/5 px-2 py-1.5 text-gray-400 lg:table-cell">
+                  {showProgress ? <Progress item={item} /> : item.composer}
+                </Cell>
+                <Cell className="w-24 border-b border-white/5 px-2 py-1.5 text-gray-400 sm:w-32 sm:px-2">
                   <LevelLabel level={item.level} />
                 </Cell>
-                <Cell className="hidden border-b border-white/5 px-4 py-2 lg:table-cell">
-                  <Progress item={item} />
-                </Cell>
-                <Cell className="border-b border-white/5 px-2 py-2 text-right text-gray-400 sm:px-4">
+
+                <Cell className="w-16 border-b border-white/5 px-2 py-1.5 text-right text-gray-400 sm:w-20 sm:px-2">
                   {formatTime(Number(item.duration))}
                 </Cell>
               </Row>
@@ -131,8 +154,34 @@ export default function Table({ rows, selectedId, onSelectRow }: SongsTableProps
           </TableBody>
         </RacTable>
       </div>
-      <div className="border-t border-white/10 bg-[#1c1b23] px-2 py-2 text-xs text-gray-500 sm:px-4">
-        {sorted.length} {sorted.length === 1 ? 'piece' : 'pieces'}
+      <div className="border-t border-white/10 bg-[var(--paper)] px-2 py-1.5 text-xs text-gray-500 sm:px-2">
+        <div className="flex items-center gap-4">
+          <span role="status" className="mr-auto">
+            {sorted.length ? offset + 1 : 0}–{Math.min(offset + pageSize, sorted.length)} of{' '}
+            {sorted.length} pieces
+          </span>
+          <button
+            aria-label="Previous page"
+            disabled={!current}
+            onClick={() => {
+              setPage(current - 1)
+              if (previewEnabled) onSelectRow(sorted[offset - pageSize].id)
+            }}
+          >
+            ‹
+          </button>
+          {current + 1} / {pages}
+          <button
+            aria-label="Next page"
+            disabled={current + 1 >= pages}
+            onClick={() => {
+              setPage(current + 1)
+              if (previewEnabled) onSelectRow(sorted[offset + pageSize].id)
+            }}
+          >
+            ›
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -163,7 +212,7 @@ function SortHeader({
 
 export function TableSkeleton() {
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden rounded-lg border border-white/10 bg-[#17161d] p-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden bg-[var(--paper)] p-4">
       {Array.from({ length: 10 }).map((_, index) => (
         <div key={index} className="shimmer h-5 rounded bg-white/5" />
       ))}

@@ -25,6 +25,7 @@ export async function importFile(file: File) {
     file: file.name,
     title: file.name.replace(/\.[^.]+$/, ''),
     duration: song.duration,
+    keySignature: song.keySignature,
     difficulty: 0,
   }
   await set(id, { file, metadata }, database())

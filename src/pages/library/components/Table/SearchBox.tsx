@@ -25,7 +25,7 @@ export function SearchBox({ onSearch, placeholder, autoFocus }: SearchBoxProps) 
         ref={inputRef}
         type="search"
         onChange={(e) => onSearch(e.target.value)}
-        className="absolute h-full w-full rounded-md border border-white/10 bg-[#17161d] pr-10 pl-9 text-sm text-gray-100 placeholder:text-gray-500 focus:border-violet-500 focus:outline-none"
+        className="absolute h-full w-full rounded-md border border-white/10 bg-[var(--paper)] pr-10 pl-9 text-sm text-gray-100 placeholder:text-gray-500 focus:border-violet-500 focus:outline-none"
         placeholder={placeholder}
         autoFocus={autoFocus}
       />

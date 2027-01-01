@@ -1,14 +1,20 @@
-import { PickInstrument, SongScrubBar } from '@/features/controls'
+import { PickInstrument, SongScrubBar, useSongScrubTimes } from '@/features/controls'
 import { useSong } from '@/features/data'
 import { useSongMetadata } from '@/features/data/library'
 import { usePlayer } from '@/features/player'
 import { getDefaultSongSettings, getSongSettings } from '@/features/SongVisualization'
+import { getKeySignatures, type KEY_SIGNATURE } from '@/features/theory'
 import { useEventListener, usePlayerState, useSongSettings } from '@/hooks'
 import type { SongSource, TrackSetting } from '@/types'
-import { useEffect, useMemo } from 'react'
+import { ArrowLeft, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 export default function SongSetup() {
+  const { currentTime, duration } = useSongScrubTimes()
+  const [muted, setMuted] = useState(false)
+  const [solo, setSolo] = useState<number>()
+  const marker = useRef<HTMLDivElement>(null)
   const [params] = useSearchParams()
   const source = params.get('source') as SongSource
   const raw = params.get('id') ?? ''
@@ -36,6 +42,28 @@ export default function SongSetup() {
       player.toggle()
     }
   })
+  useEffect(() => {
+    if (!state.canPlay) return
+    for (const [id, track] of Object.entries(config.tracks))
+      player.setTrackVolume(id, !muted && (solo == null ? track.sound : solo === +id) ? 1 : 0)
+  }, [player, muted, solo, state.canPlay, config.tracks])
+  useEffect(() => {
+    if (!song) return
+    function tick() {
+      if (marker.current)
+        marker.current.style.setProperty(
+          '--cursor',
+          (player.getTime() / Math.max(player.getDuration(), 0.001)) * 100 + '%',
+        )
+    }
+    const timer = setInterval(tick, 50)
+    return () => clearInterval(timer)
+  }, [player, song])
+  function transpose(delta: number) {
+    const transpose = Math.max(-12, Math.min(12, config.transpose + delta))
+    save({ ...config, transpose })
+    player.applyTransposeConfig(transpose)
+  }
   function change(index: number, patch: Partial<TrackSetting>) {
     const updated = { ...config.tracks }
     if (patch.hand && patch.hand !== 'none') {
@@ -44,25 +72,69 @@ export default function SongSetup() {
     }
     updated[index] = { ...updated[index], ...patch }
     save({ ...config, tracks: updated })
-    if (patch.sound != null) player.setTrackVolume(index, patch.sound ? 1 : 0)
+    if (patch.sound != null) setSolo(undefined)
     if (patch.instrument)
       void player
         .setTrackInstrument(index, patch.instrument)
-        .then(() => player.setTrackVolume(index, updated[index].sound ? 1 : 0))
+        .then(() =>
+          player.setTrackVolume(
+            index,
+            !muted && (solo == null ? updated[index].sound : solo === index) ? 1 : 0,
+          ),
+        )
   }
   return (
-    <div className="min-h-screen bg-[#101115] text-zinc-100">
+    <div className="site-surface flex min-h-screen flex-col">
       <title>Song setup | Sightread</title>
-      <header className="flex flex-wrap items-center gap-4 border-b border-white/10 bg-zinc-900 p-4">
-        <Link to="/library" className="text-violet-300">
-          ← Library
+      <header className="flex flex-wrap items-center gap-4 border-b border-white/5 px-5 py-3 text-sm">
+        <Link to="/library" aria-label="Library">
+          <ArrowLeft size={20} />
         </Link>
-        <h1 className="mr-auto truncate font-semibold">{metadata?.title ?? 'Song setup'}</h1>
+        <h1 className="mr-auto truncate font-semibold">
+          {metadata?.title ?? (source === 'base64' ? 'Shared song' : 'Song setup')}
+        </h1>
+        <div className="flex items-center gap-3">
+          Transpose
+          <button
+            disabled={!song || config.transpose <= -12}
+            aria-label="Transpose down"
+            onClick={() => transpose(-1)}
+          >
+            −
+          </button>
+          {config.transpose}
+          <button
+            aria-label="Transpose up"
+            disabled={!song || config.transpose >= 12}
+            onClick={() => transpose(1)}
+          >
+            +
+          </button>
+        </div>
+        <label>
+          Key signature{' '}
+          <select
+            aria-label="Key signature"
+            value={config.keySignature ?? song?.keySignature ?? ''}
+            onChange={(e) =>
+              save({
+                ...config,
+                keySignature: (e.target.value || undefined) as KEY_SIGNATURE | undefined,
+              })
+            }
+          >
+            <option value="">Unknown</option>
+            {getKeySignatures().map((key) => (
+              <option key={key}>{key}</option>
+            ))}
+          </select>
+        </label>
         <button
           disabled={!song}
           onClick={() => {
             if (song) {
               const defaults = getDefaultSongSettings(song)
+              setSolo(undefined)
               save(defaults)
               void player.setSong(song, { ...defaults, countdownEnabled: false })
             }
@@ -71,101 +143,142 @@ export default function SongSetup() {
           Reset
         </button>
         {song && (
-          <Link className="rounded-lg bg-violet-600 px-4 py-2 font-semibold" to={'/play?' + params}>
-            Open song
+          <Link
+            className="primary-action rounded-md px-4 py-2 font-semibold"
+            to={'/play?' + params}
+          >
+            Play
           </Link>
         )}
       </header>
-      <main className="mx-auto grid max-w-5xl gap-4 p-5">
+      <main ref={marker} className="flex-1">
         {error ? (
           <p role="alert">This file is unavailable. Return to your library to import it.</p>
         ) : !song ? (
           <p>Loading tracks…</p>
         ) : (
           <>
-            <div className="flex flex-wrap items-center gap-4">
-              <button className="rounded-md bg-white/10 px-4 py-2" onClick={() => player.toggle()}>
-                {state.playing ? 'Pause' : 'Play preview'}
-              </button>
-              <SongScrubBar height={8} className="min-w-32 flex-1" />
-              <label>
-                Transpose{' '}
-                <select
-                  className="rounded bg-zinc-800 p-2"
-                  value={config.transpose}
-                  onChange={(e) => {
-                    const transpose = Number(e.target.value)
-                    save({ ...config, transpose })
-                    player.applyTransposeConfig(transpose)
-                  }}
-                >
-                  {Array.from({ length: 25 }, (_, i) => (
-                    <option key={i} value={i - 12}>
-                      {i - 12}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
             {Object.entries(config.tracks).map(([key, track]) => {
               const index = Number(key)
               const notes = tracks.get(index) ?? []
-              const bins = Array<number>(96).fill(0)
-              for (const note of notes)
-                bins[Math.min(95, Math.floor((96 * note.time) / song.duration))]++
-              const peak = Math.max(1, ...bins)
+              const low = notes.reduce((v, n) => Math.min(v, n.midiNote), 127)
+              const high = notes.reduce((v, n) => Math.max(v, n.midiNote), 0)
+              const color =
+                track.hand === 'left' ? '#d1642e' : track.hand === 'right' ? '#2878ba' : '#878580'
               return (
                 <section
                   key={key}
-                  className="grid gap-4 rounded-xl border border-white/10 bg-[#191a20] p-4"
+                  className="flex flex-wrap items-center gap-3 border-b border-white/5 px-5 py-2 text-sm"
                 >
-                  <div className="flex flex-wrap items-center gap-3">
-                    <h2 className="mr-auto font-semibold">
-                      {track.track.name || 'Track ' + (index + 1)}{' '}
-                      <span className="ml-2 text-sm font-normal text-zinc-400">
-                        {notes.length} notes
-                      </span>
-                    </h2>
-                    <PickInstrument
-                      value={track.instrument}
-                      onChange={(instrument) => change(index, { instrument })}
-                    />
-                    <select
-                      className="rounded bg-zinc-800 p-2"
-                      aria-label={'Hand for track ' + (index + 1)}
-                      value={track.hand}
-                      onChange={(e) =>
-                        change(index, { hand: e.target.value as TrackSetting['hand'] })
+                  <select
+                    className="size-8 cursor-pointer appearance-none rounded text-center font-semibold"
+                    style={{ background: color, color: 'white' }}
+                    aria-label={'Hand for track ' + (index + 1)}
+                    value={track.hand}
+                    onChange={(e) =>
+                      change(index, { hand: e.target.value as TrackSetting['hand'] })
+                    }
+                  >
+                    <option value="left">L</option>
+                    <option value="right">R</option>
+                    <option value="none">–</option>
+                  </select>
+                  <h2 className="w-24 truncate font-semibold" title={notes.length + ' notes'}>
+                    {track.track.name || 'Track ' + (index + 1)}
+                  </h2>
+                  <PickInstrument
+                    className="w-48"
+                    value={track.instrument}
+                    onChange={(instrument) => change(index, { instrument })}
+                  />
+                  <button
+                    aria-label={'Solo track ' + (index + 1)}
+                    aria-pressed={solo === index}
+                    onClick={() => {
+                      if (solo === index && state.playing) {
+                        player.pause()
+                        setSolo(undefined)
+                      } else {
+                        setSolo(index)
+                        if (!state.playing) player.play()
                       }
-                    >
-                      <option value="left">Left hand</option>
-                      <option value="right">Right hand</option>
-                      <option value="none">Accompaniment</option>
-                    </select>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={track.sound}
-                        onChange={(e) => change(index, { sound: e.target.checked })}
-                      />{' '}
-                      Sound
-                    </label>
-                  </div>
-                  <div aria-hidden className="flex h-12 items-end gap-px">
-                    {bins.map((v, i) => (
-                      <span
-                        key={i}
-                        className="flex-1 rounded-t bg-violet-400"
-                        style={{ height: (100 * v) / peak + '%' }}
-                      />
-                    ))}
-                  </div>
+                    }}
+                  >
+                    {solo === index && state.playing ? <Pause size={16} /> : <Play size={16} />}
+                  </button>
+                  <button
+                    aria-label={'Sound for track ' + (index + 1)}
+                    aria-pressed={track.sound}
+                    onClick={() => change(index, { sound: !track.sound })}
+                  >
+                    {track.sound ? <Volume2 size={16} /> : <VolumeX size={16} />}
+                  </button>
+                  <button
+                    aria-label={'Seek track ' + (index + 1)}
+                    className="relative h-14 min-w-48 flex-1 overflow-hidden rounded bg-[var(--wash)]"
+                    onClick={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect()
+                      player.seek(
+                        e.detail ? ((e.clientX - rect.left) / rect.width) * song.duration : 0,
+                      )
+                    }}
+                  >
+                    <svg viewBox="0 0 1000 56" preserveAspectRatio="none" className="h-full w-full">
+                      {song.measures.map((m) => (
+                        <rect
+                          key={m.number}
+                          x={(1000 * m.time) / song.duration}
+                          width="1"
+                          height="56"
+                          fill="var(--line)"
+                        />
+                      ))}
+                      {notes.map((note, i) => (
+                        <rect
+                          key={i}
+                          x={(1000 * note.time) / song.duration}
+                          y={2 + (48 * (high - note.midiNote)) / Math.max(1, high - low)}
+                          width={Math.max(1, (1000 * note.duration) / song.duration - 1)}
+                          height="3"
+                          fill={color}
+                        />
+                      ))}
+                    </svg>
+                    <span
+                      className="absolute inset-y-0 w-0.5 bg-violet-500"
+                      style={{ left: 'var(--cursor,0%)' }}
+                    />
+                  </button>
                 </section>
               )
             })}
           </>
         )}
       </main>
+      <footer className="sticky bottom-0 flex items-center gap-4 border-t border-white/5 bg-[var(--paper)] p-4">
+        <button
+          className="primary-action rounded-full p-2"
+          disabled={!state.canPlay}
+          aria-label={state.playing ? 'Pause preview' : 'Play preview'}
+          onClick={() => {
+            setSolo(undefined)
+            player.toggle()
+          }}
+        >
+          {state.playing ? <Pause size={18} /> : <Play size={18} />}
+        </button>
+        <SongScrubBar height={6} className="min-w-32 flex-1" />
+        <span className="font-mono text-xs">
+          {currentTime} / {duration}
+        </span>
+        <button
+          aria-label={muted ? 'Unmute' : 'Mute'}
+          aria-pressed={muted}
+          onClick={() => setMuted(!muted)}
+        >
+          {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
+        </button>
+      </footer>
     </div>
   )
 }

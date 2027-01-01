@@ -213,7 +213,7 @@ export default function SettingsPanel(props: SidebarProps) {
 
   return (
     <div className="flex h-full w-full flex-col text-white">
-      <div className="flex items-center justify-between border-b border-[#2b2a33] px-4 py-3">
+      <div className="flex items-center justify-between border-b border-[var(--rule)] px-4 py-3">
         <h2 className="text-base font-semibold tracking-tight">Settings</h2>
         <button
           type="button"
@@ -271,7 +271,7 @@ export default function SettingsPanel(props: SidebarProps) {
               <SidebarSwitch isSelected={metronomeEnabled} onChange={toggleMetronome} />
             </SettingRow>
             {metronomeEnabled && (
-              <div className="ml-2 space-y-4 border-l border-[#2b2a33] pl-9">
+              <div className="ml-2 space-y-4 border-l border-[var(--rule)] pl-9">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-medium text-white">Volume</label>
                   <SegmentedToggle
@@ -490,10 +490,10 @@ export default function SettingsPanel(props: SidebarProps) {
           </div>
         </Section>
       </div>
-      <div className="border-t border-[#2b2a33] bg-[#191720] px-4 py-3">
+      <div className="border-t border-[var(--rule)] bg-[var(--paper)] px-4 py-3">
         <button
           type="button"
-          className="flex w-full items-center justify-center gap-2 rounded-md bg-[#2d2638] px-3 py-2 text-xs font-semibold text-gray-200 transition hover:bg-[#3a3347]"
+          className="flex w-full items-center justify-center gap-2 rounded-md bg-[var(--line)] px-3 py-2 text-xs font-semibold text-gray-200 transition hover:bg-[var(--line)]"
           onClick={resetToDefaults}
         >
           Reset to Defaults
@@ -513,7 +513,7 @@ type SectionProps = PropsWithChildren<{
 function Section({ children, title, icon, defaultOpen = false, badge }: SectionProps) {
   return (
     <details
-      className="group overflow-hidden border-t border-[#2b2a33] first:border-t-0"
+      className="group overflow-hidden border-t border-[var(--rule)] first:border-t-0"
       open={defaultOpen}
     >
       <summary className="flex cursor-pointer items-center justify-between px-5 py-3 transition hover:bg-white/5">
@@ -541,7 +541,7 @@ export function SettingRow({ icon, title, subtitle, titleClassName, children }: 
     <div className="flex items-center justify-between gap-4">
       <div className="flex items-center gap-3">
         {icon && (
-          <div className="flex size-8 items-center justify-center rounded-lg bg-[#322e3b] text-gray-300">
+          <div className="flex size-8 items-center justify-center rounded-lg bg-[var(--line)] text-gray-300">
             {icon}
           </div>
         )}
@@ -573,7 +573,7 @@ export function SidebarSwitch({ isSelected, onChange, size = 'md' }: SidebarSwit
           className={clsx(
             'relative inline-flex items-center rounded-full border border-transparent transition',
             trackClass,
-            isSelected ? 'bg-violet-500' : 'bg-[#322e3b]',
+            isSelected ? 'bg-violet-500' : 'bg-[var(--line)]',
           )}
         >
           <span
@@ -616,7 +616,7 @@ export function SegmentedToggle({ value, options, onChange, className }: Segment
       )}
     >
       <div
-        className="absolute inset-y-0 left-0 rounded-md bg-violet-600 transition-transform duration-200"
+        className="absolute inset-y-0 left-0 rounded-md bg-[var(--paper)] shadow-sm transition-transform duration-200"
         style={{
           width: indicatorWidth,
           transform: `translateX(${activeIndex * 100}%)`,
@@ -627,6 +627,7 @@ export function SegmentedToggle({ value, options, onChange, className }: Segment
         return (
           <button
             key={option.id}
+            aria-pressed={isActive}
             type="button"
             className={clsx(
               'relative z-10 flex-1 rounded px-2 py-1 transition-colors',

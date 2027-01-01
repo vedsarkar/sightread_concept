@@ -1,7 +1,7 @@
 import { roundCorner, roundRect } from '@/features/drawing'
 import { getKey, getOctave, isBlack, isWhite } from '@/features/theory'
 import { isNumber } from '@/utils'
-import midiState from '../midi'
+import midiState, { keyLabels } from '../midi'
 import { isPointerDown } from '../pointer'
 import { getImages } from '../SongVisualization/images'
 import { isDragging } from '../SongVisualization/touchscroll'
@@ -79,6 +79,7 @@ export async function drawPianoRoll(
   measurements: PianoRollMeasurements,
   pianoTopY: number,
   activeNotes: Map<number, Color>,
+  showKeys = false,
 ) {
   const { whiteHeight, whiteNoteSeparation, blackHeight, lanes } = measurements
   ctx.save()
@@ -102,7 +103,7 @@ export async function drawPianoRoll(
       bottomRadius: width / 10,
     })
     const isC = getKey(+midiNote) == 'C'
-    if (isC) {
+    if (isC && !showKeys) {
       const octave = getOctave(+midiNote)
       ctx.fillStyle = 'rgb(190,190,190)'
       ctx.font = `${width * 0.65}px ${TEXT_FONT}`
@@ -163,6 +164,23 @@ export async function drawPianoRoll(
       ctx.fillRect(left, posY, width, blackHeight)
       ctx.globalCompositeOperation = 'source-over'
       ctx.globalAlpha = 1
+    }
+  }
+  if (showKeys) {
+    ctx.textAlign = 'center'
+    for (const [note, label] of keyLabels) {
+      if (note == null) continue
+      const key = note + 12 * midiState.octaveDiff
+      const lane = lanes[key]
+      if (!lane) continue
+      const black = isBlack(key)
+      ctx.fillStyle = black ? '#fffcf0' : '#575653'
+      ctx.font = '500 ' + Math.min(13, lane.width * 0.55) + 'px system-ui'
+      ctx.fillText(
+        label,
+        lane.left + lane.width / 2,
+        pianoTopY + (black ? blackHeight - 13 : whiteHeight - 7),
+      )
     }
   }
   ctx.restore()

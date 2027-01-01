@@ -20,7 +20,7 @@ export function LevelBars({ level }: { level?: Level }) {
       {LEVELS.map((_, i) => (
         <span
           key={i}
-          className={clsx('w-[3px] rounded-sm', i < filled ? 'bg-violet-400' : 'bg-white/15')}
+          className={clsx('w-[3px] rounded-sm', i < filled ? 'bg-[var(--ink)]' : 'bg-white/15')}
           style={{ height: `${40 + i * 15}%` }}
         />
       ))}

@@ -9,7 +9,8 @@
     "license": "https://creativecommons.org/licenses/by/4.0/",
     "composer": "Claude Debussy",
     "level": "proficient",
-    "style": "Impressionist"
+    "style": "Impressionist",
+    "keySignature": "E"
   },
   {
     "file": "music/songs/canon-in-d.mid",
@@ -69,7 +70,8 @@
     "license": "https://creativecommons.org/licenses/by/4.0/",
     "composer": "Erik Satie",
     "level": "intermediate",
-    "style": "Impressionist"
+    "style": "Impressionist",
+    "keySignature": "D"
   },
   {
     "file": "music/songs/in-the-hall-of-the-mountain-king.mid",
@@ -92,7 +94,8 @@
     "url": "https://musescore.com/user/20144407/scores/4546239",
     "license": "https://creativecommons.org/publicdomain/mark/1.0/",
     "composer": "Traditional",
-    "level": "beginner"
+    "level": "beginner",
+    "keySignature": "D"
   },
   {
     "file": "music/songs/march-in-d-major.mid",
@@ -127,7 +130,8 @@
     "license": "https://creativecommons.org/licenses/by/4.0/",
     "composer": "Ludwig van Beethoven",
     "level": "proficient",
-    "style": "Classical"
+    "style": "Classical",
+    "keySignature": "E"
   },
   {
     "file": "music/songs/ode-to-joy.mid",
@@ -139,7 +143,8 @@
     "license": "https://creativecommons.org/publicdomain/mark/1.0/",
     "composer": "Ludwig van Beethoven",
     "level": "first-steps",
-    "style": "Classical"
+    "style": "Classical",
+    "keySignature": "G"
   },
   {
     "file": "music/songs/sonata-no-11.mid",
@@ -150,7 +155,8 @@
     "url": "https://musescore.com/user/452226/scores/445346",
     "license": "https://creativecommons.org/publicdomain/mark/1.0/",
     "composer": "Wolfgang Amadeus Mozart",
-    "level": "proficient"
+    "level": "proficient",
+    "keySignature": "A"
   },
   {
     "file": "music/songs/rondo-alla-turca.mid",
@@ -162,7 +168,8 @@
     "license": "https://creativecommons.org/publicdomain/mark/1.0/",
     "composer": "Wolfgang Amadeus Mozart",
     "level": "advanced",
-    "style": "Classical"
+    "style": "Classical",
+    "keySignature": "A"
   },
   {
     "file": "music/songs/swan-lake.mid",
@@ -174,7 +181,8 @@
     "license": "https://creativecommons.org/publicdomain/mark/1.0/",
     "composer": "Pyotr Ilyich Tchaikovsky",
     "level": "beginner",
-    "style": "Romantic"
+    "style": "Romantic",
+    "keySignature": "D"
   },
   {
     "file": "music/songs/the-entertainer.mid",
@@ -198,6 +206,7 @@
     "license": "https://creativecommons.org/licenses/by-sa/4.0/",
     "composer": "Traditional",
     "level": "first-steps",
-    "style": "Folk & song"
+    "style": "Folk & song",
+    "keySignature": "C"
   }
 ]

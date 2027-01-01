@@ -1,12 +1,15 @@
+import { SongScrubBar, useSongScrubTimes } from '@/features/controls'
 import { usePlayer } from '@/features/player'
+import { Hands, PreviewViews } from '@/features/SongPreview/Selectors'
 import { SongPreview } from '@/features/SongPreview/SongPreview'
 import { useEventListener, useOnUnmount, usePlayerState } from '@/hooks'
-import useDelayedFlag from '@/hooks/useDelayedFlag'
 import { Pause, Play } from '@/icons'
+import { Hand, VisualizationMode } from '@/types'
 import type { SongSource } from '@/types'
 import clsx from 'clsx'
-import { ChevronDown } from 'lucide-react'
-import { useState } from 'react'
+import { useAtomValue } from 'jotai'
+import { Volume2, VolumeX } from 'lucide-react'
+import { useRef, useState } from 'react'
 
 const FEATURED_SONGS: { [id: string]: { source: SongSource; id: string } } = {
   gymnopedie: { source: 'builtin', id: 'gymnopedie-no1.mid' },
@@ -22,12 +25,14 @@ export function FeaturedSongsPreview({
   className?: string
 }) {
   const playerState = usePlayerState()
-  const [currentSong, setCurrentSong] = useState<keyof typeof FEATURED_SONGS>('ode')
+  const [currentSong, setCurrentSong] = useState<keyof typeof FEATURED_SONGS>('gymnopedie')
   const { id: songId, source } = FEATURED_SONGS[currentSong]
-  const showPlaceholder = !playerState.canPlay
-  const showSpinner = useDelayedFlag(showPlaceholder, 300)
+  const [view, setView] = useState<VisualizationMode>('score')
+  const [hand, setHand] = useState<Hand>('both')
+  const { currentTime, duration } = useSongScrubTimes()
   const player = usePlayer()
-
+  const volume = useAtomValue(player.volume)
+  const initial = useRef(volume)
   useEventListener('keydown', (event: Event) => {
     const e = event as KeyboardEvent
     if (e.key === ' ' && !(e.target as HTMLElement).closest('select,button,input')) {
@@ -37,57 +42,53 @@ export function FeaturedSongsPreview({
     }
   })
 
-  useOnUnmount(() => player.pause())
-
+  useOnUnmount(() => {
+    player.pause()
+    player.setVolume(initial.current)
+  })
   return (
     <div
       className={clsx(
-        'relative h-[360px] w-full overflow-hidden rounded-lg shadow-xl',
-        'bg-gray-[#2e2e2e]',
+        'flex h-[400px] flex-col overflow-hidden rounded-2xl border border-[var(--line)] shadow-xl lg:h-[440px]',
         className,
       )}
       style={{ marginTop }}
     >
-      <div className="absolute inset-0 top-14">
-        <SongPreview songId={songId} source={source} />
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--wash)] px-3 py-2 text-xs font-semibold">
+        <select
+          aria-label="Preview piece"
+          className="max-w-full bg-transparent"
+          value={currentSong}
+          onChange={(e) => setCurrentSong(e.target.value)}
+        >
+          <option value="gymnopedie">Gymnopédie No. 1 · Erik Satie</option>
+          <option value="ode">Ode to Joy · Beethoven</option>
+          <option value="canon">Canon in D · Pachelbel</option>
+        </select>
+        <PreviewViews value={view} onChange={setView} />
       </div>
-      {showPlaceholder && (
-        <div className="absolute inset-0 flex items-center justify-center bg-[#2e2e2e]">
-          {showSpinner && (
-            <div className="h-12 w-12 animate-spin rounded-full border-4 border-white border-t-transparent"></div>
-          )}
-        </div>
-      )}
-      <div className="absolute top-0 right-0 left-0 z-20 flex h-14 items-center justify-between border-b border-gray-700 bg-gray-800 px-4">
-        <div className="flex items-center gap-3">
-          <button
-            className={clsx(
-              'bg-purple-primary hover:bg-purple-hover flex h-8 w-8 items-center justify-center rounded-full text-white transition',
-              !playerState.canPlay && 'cursor-progress',
-            )}
-            aria-label={playerState.playing ? 'Pause preview' : 'Play preview'}
-            onClick={() => player.toggle()}
-          >
-            {playerState.playing ? <Pause size={18} /> : <Play size={18} />}
-          </button>
-          <span className="hidden text-sm text-gray-400 sm:inline">Preview</span>
-        </div>
-        <div className="relative text-white">
-          <select
-            aria-label="Preview piece"
-            className="appearance-none rounded bg-gray-700 py-1.5 pr-8 pl-3 text-sm font-medium text-gray-200 transition hover:bg-gray-600"
-            onChange={(e) => {
-              setCurrentSong(e.target.value as any)
-            }}
-          >
-            <option value="ode">Ode to Joy</option>
-            <option value="canon">Canon in D</option>
-            <option value="gymnopedie">Gymnopédie No.1</option>
-          </select>
-          <span className="pointer-events-none absolute inset-y-0 right-2 flex items-center text-gray-300">
-            <ChevronDown className="h-4 w-4" />
-          </span>
-        </div>
+      <div className="relative min-h-0 flex-1 overflow-hidden">
+        <SongPreview songId={songId} source={source} view={view} hand={hand} />
+      </div>
+      <div className="flex items-center gap-2 border-t border-[var(--line)] px-3 py-2 font-mono text-xs">
+        <button
+          disabled={!playerState.canPlay}
+          className="primary-action rounded-full p-2.5 disabled:opacity-40"
+          aria-label={playerState.playing ? 'Pause preview' : 'Play preview'}
+          onClick={() => player.toggle()}
+        >
+          {playerState.playing ? <Pause size={18} /> : <Play size={18} />}
+        </button>
+        <span className="hidden sm:block">{currentTime}</span>
+        <SongScrubBar height={6} className="min-w-8 flex-1" trackClassName="bg-[var(--line)]" />
+        <span className="hidden sm:block">{duration}</span>
+        <Hands value={hand} onChange={setHand} />
+        <button
+          aria-label={volume ? 'Mute' : 'Unmute'}
+          onClick={() => player.setVolume(volume ? 0 : initial.current || 1)}
+        >
+          {volume ? <Volume2 size={16} /> : <VolumeX size={16} />}
+        </button>
       </div>
     </div>
   )

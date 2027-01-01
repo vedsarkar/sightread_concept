@@ -1,9 +1,8 @@
-import { Sizer } from '@/components'
 import { usePersistedState } from '@/features/persist'
-import { LucideGithub as GitHub, Logo, Menu, Youtube } from '@/icons'
+import { LucideGithub as GitHub, Logo, Menu } from '@/icons'
 import { MidiModal } from '@/pages/play/components/MidiModal'
 import clsx from 'clsx'
-import { KeyboardMusic, Moon, Sun } from 'lucide-react'
+import { Cable, MessageCircle, Moon, Sun } from 'lucide-react'
 import { PropsWithChildren, useEffect, useState } from 'react'
 import { Button, MenuItem, MenuTrigger, Menu as RacMenu, Separator } from 'react-aria-components'
 import { Link, useLocation, useNavigate } from 'react-router'
@@ -13,11 +12,14 @@ type NavItem = { route: string; label: string }
 const navItems: NavItem[] = [
   { route: '/library', label: 'Library' },
   { route: '/jam', label: 'Free play' },
-  { route: '/updates', label: 'Updates' },
   { route: '/about', label: 'About' },
+  { route: '/updates', label: 'Updates' },
 ]
 
-export default function AppBar() {
+export default function AppBar({ actions }: { actions?: React.ReactNode }) {
+  const route = useLocation().pathname
+  const home =
+    ['/', '/about', '/lilypond-to-musicxml'].includes(route) || route.startsWith('/updates')
   const [midi, setMidi] = useState(false)
   const [dark, setDark] = usePersistedState('appearance.dark', false)
   useEffect(() => {
@@ -26,7 +28,7 @@ export default function AppBar() {
 
   return (
     <div
-      className="site-surface relative flex h-[50px] min-h-[50px] flex-col justify-center border-b border-[#20222a] bg-[#15161b]"
+      className="site-surface relative flex h-[50px] min-h-[50px] flex-col justify-center border-b border-[var(--rule)] bg-[var(--paper)]"
       style={{
         // This is a hack that accounts for the sometimes present scrollbar.
         // The 100vw includes scrollbar and the 100% does not, so we padLeft the difference.
@@ -34,16 +36,20 @@ export default function AppBar() {
         paddingLeft: 'calc(100vw - 100%)',
       }}
     >
-      <div className="mx-auto flex w-full items-center justify-center pl-6 md:max-w-(--breakpoint-lg)">
+      <div className="flex w-full items-center gap-3 px-4 md:px-6">
         <div className="absolute top-1/2 left-4 z-10 -translate-y-1/2 md:hidden">
           <SmallWindowNav />
         </div>
-        <Link to={'/'} className="hover:text-purple-hover flex items-baseline text-white">
-          <Logo height={24} width={24} className="relative top-[3px]" />
-          <Sizer width={8} />
-          <span className="text-2xl font-extralight"> SIGHTREAD</span>
+        <Link
+          to="/"
+          aria-label="Sightread"
+          className={clsx('items-center gap-2 md:flex', actions ? 'hidden' : 'ml-10 flex md:ml-0')}
+        >
+          <Logo height={24} width={24} />
+
+          {home && <span className="font-serif text-2xl font-black tracking-tight">Sightread</span>}
         </Link>
-        <div className="hidden grow justify-evenly gap-1 pl-4 align-baseline whitespace-nowrap md:flex">
+        <div className="hidden grow gap-1 align-baseline whitespace-nowrap md:flex">
           {navItems.map((nav) => {
             return (
               <NavItem
@@ -54,26 +60,25 @@ export default function AppBar() {
               />
             )
           })}
-          <div className="ml-auto hidden items-center gap-3 pr-4 lg:flex">
-            <NavIconButton
-              to={'https://www.youtube.com/channel/UCGf2AlCRD3ZCc8ahkqBMtqA'}
-              label="YouTube"
-              title="YouTube"
-            >
-              <Youtube size={20} />
-            </NavIconButton>
-            <NavIconButton
-              to={'https://github.com/sightread/sightread'}
-              label="GitHub"
-              title="GitHub"
-            >
-              <GitHub size={20} />
-            </NavIconButton>
-          </div>
+          {home && (
+            <div className="ml-auto hidden items-center gap-3 pr-4 lg:flex">
+              <NavIconButton to={'https://discord.gg/bJaf8qZbxy'} label="Discord" title="Discord">
+                <MessageCircle size={20} />
+              </NavIconButton>
+              <NavIconButton
+                to={'https://github.com/sightread/sightread'}
+                label="GitHub"
+                title="GitHub"
+              >
+                <GitHub size={20} />
+              </NavIconButton>
+            </div>
+          )}
         </div>
-        <div className="absolute right-3 flex items-center gap-3 text-gray-300 md:static md:pr-4">
+        {actions}
+        <div className="ml-auto flex items-center gap-4 text-gray-300 md:ml-0">
           <Button aria-label="MIDI devices" onPress={() => setMidi(true)}>
-            <KeyboardMusic size={20} />
+            <Cable size={20} />
           </Button>
           <Button
             aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -96,7 +101,7 @@ function SmallWindowNav() {
       <Button aria-label="Open menu" className="inline-flex">
         <Menu height={24} width={24} className="block text-white" />
       </Button>
-      <Popover className="w-[min(90vw,360px)] rounded-2xl border border-white/10 bg-[#17161d]/95 p-2 shadow-xl backdrop-blur">
+      <Popover className="w-[min(90vw,360px)] rounded-2xl border border-white/10 bg-[var(--paper)]/95 p-2 shadow-xl backdrop-blur">
         <RacMenu className="outline-none">
           {navItems.map((nav) => {
             return (
@@ -123,13 +128,13 @@ function SmallWindowNav() {
             <span className="sr-only">GitHub</span>
           </MenuItem>
           <MenuItem
-            href="https://www.youtube.com/channel/UCGf2AlCRD3ZCc8ahkqBMtqA"
+            href="https://discord.gg/bJaf8qZbxy"
             target="_blank"
             className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-white/80 transition outline-none data-[focused]:bg-white/15 data-[pressed]:bg-white/10"
-            aria-label="YouTube"
+            aria-label="Discord"
           >
-            <Youtube size={18} />
-            <span className="sr-only">YouTube</span>
+            <MessageCircle size={18} />
+            <span className="sr-only">Discord</span>
           </MenuItem>
         </RacMenu>
       </Popover>

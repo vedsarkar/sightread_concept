@@ -3,7 +3,7 @@ import React, { PropsWithChildren } from 'react'
 import { Link, LinkProps } from 'react-router'
 import manifest from './../../manifest.json'
 import type { SongMetadata } from './../../types'
-import { Article, CaptionedImage } from './components'
+import { Article } from './components'
 import { slugify } from './utils'
 
 function SidebarLink({ children }: PropsWithChildren<{ children: string }>) {
@@ -16,16 +16,19 @@ function SidebarLink({ children }: PropsWithChildren<{ children: string }>) {
 
 export default function AboutPage() {
   return (
-    <div className="relative">
+    <div className="site-surface relative">
       <title>About</title>
       <AppBar />
-      <div className="md:bg-purple-lightest">
-        <div className="mx-auto flex max-w-(--breakpoint-lg)">
-          <div className="sticky top-0 hidden max-h-screen p-8 md:block">
+      <div className="min-h-screen">
+        <div className="mx-auto flex max-w-[1140px]">
+          <div className="sticky top-0 hidden max-h-screen w-72 px-8 py-24 md:block">
             <section className="mx-auto flex flex-col">
-              <h2 className="text-3xl">About</h2>
+              <h2 className="text-3xl font-black">About</h2>
+              <p className="mt-3 text-sm text-gray-400">
+                What Sightread does and how to get started.
+              </p>
               <Sizer height={32} />
-              <ul className="flex flex-col gap-5 text-xl whitespace-nowrap">
+              <ul className="flex flex-col gap-3 text-sm whitespace-nowrap">
                 <li>
                   <SidebarLink>What</SidebarLink>
                 </li>
@@ -33,19 +36,19 @@ export default function AboutPage() {
                   <SidebarLink>Getting started</SidebarLink>
                 </li>
                 <li>
-                  <SidebarLink>Music selection</SidebarLink>
+                  <SidebarLink>Importing music</SidebarLink>
                 </li>
                 <li>
-                  <SidebarLink>Browser compatibility</SidebarLink>
+                  <SidebarLink>Keyboard shortcuts</SidebarLink>
                 </li>
                 <li>
-                  <SidebarLink>Roadmap</SidebarLink>
+                  <SidebarLink>Compatibility</SidebarLink>
                 </li>
                 <li>
                   <SidebarLink>Feedback</SidebarLink>
                 </li>
                 <li>
-                  <SidebarLink>Product recommendations</SidebarLink>
+                  <SidebarLink>Keyboard recommendations</SidebarLink>
                 </li>
                 <li>
                   <SidebarLink>Attributions</SidebarLink>
@@ -53,13 +56,13 @@ export default function AboutPage() {
               </ul>
             </section>
           </div>
-          <div className="mx-auto my-8 w-full flex-1 bg-white p-8 text-base">
+          <div className="mx-auto my-8 min-w-0 flex-1 p-8 text-base">
             <div className="mx-auto flex max-w-prose flex-col gap-12">
               <WhatSection />
               <GettingStarted />
               <MusicSelectionSection />
+              <ShortcutsSection />
               <BrowserCompatibilitySection />
-              <RoadmapSection />
               <FeedbackSection />
               <ProductRecommendations />
               <AttributionsSection />
@@ -74,44 +77,27 @@ export default function AboutPage() {
 
 function WhatSection() {
   return (
-    <Article
-      header="What"
-      first="Sightread is a free and open-source webapp for learning to play Piano."
-    >
+    <Article header="What" first="Sightread helps you learn piano at your own pace.">
       <p>
-        Sightread is great for beginners – you can play songs without needing to learn sheet music.
-        Sightread creates an intuitive <span className="italic">Falling Notes</span> visualization
-        of a song, similar to rhythm games like Guitar Hero.
+        Choose a piece in the <AboutLink to="/library">Library</AboutLink> or open{' '}
+        <AboutLink to="/jam">Free play</AboutLink> to play and record without a score.
       </p>
-      <Sizer height={8} />
-      <CaptionedImage
-        src={`${import.meta.env.BASE_URL}images/mode_falling_notes_screenshot.png`}
-        caption="Falling Notes with note labels"
-        height={1628}
-        width={1636}
-        fetchPriority="high"
-      />
-      <Sizer height={24} />
+      <h2 className="font-bold">Modes</h2>
       <p>
-        For those who want to learn sheet music, Sightread offers{' '}
-        <span className="italic">Sheet Hero (beta)</span> mode. Sheet Hero is a halfway point
-        between the simplicity of falling notes and the full complexity of sheet music. Notes are
-        laid out on a musical staff, but timing is simplified. Sheet Hero represents the duration of
-        notes with a tail instead of beat denominations. Key signatures are also optional in this
-        mode. Sightread will by default display a song in it’s original key, but you may change the
-        key to any that you prefer.
+        <strong>Score</strong> displays sheet music in pages. A cursor follows your playing. Select
+        a bar to start there.
       </p>
-      <Sizer height={8} />
-      <CaptionedImage
-        src={`${import.meta.env.BASE_URL}images/mode_sheet_hero_screenshot.png`}
-        width={1980}
-        height={1148}
-        caption="Sheet Hero (beta) with note labels"
-      />
+      <p>
+        <strong>Sheet hero</strong> scrolls notation toward the keyboard. Switch on Wait to hold the
+        music until you play the next note.
+      </p>
+      <p>
+        <strong>Piano roll</strong> shows which keys to play using falling bars. The length of each
+        bar indicates how long to hold the key.
+      </p>
     </Article>
   )
 }
-
 function GettingStarted() {
   return (
     <Article header="Getting started" first="Plug in a keyboard. Start slow. Gradually speed up.">
@@ -138,50 +124,56 @@ function GettingStarted() {
 
 function MusicSelectionSection() {
   return (
-    <Article
-      header="Music selection"
-      first="The Sightread catalog has two components: builtin and local file uploads."
-    >
-      <p>Sightread includes music from the public domain.</p>
-      <p>You can upload MIDI files directly to Sightread which saves them in browser storage.</p>
-    </Article>
-  )
-}
-
-function BrowserCompatibilitySection() {
-  return (
-    <Article
-      header="Browser compatibility"
-      first="Sightread is fully compatible with the latest versions of Chrome and Firefox."
-    >
+    <Article header="Importing music">
       <p>
-        Plugging in a MIDI keyboard will not work on iOS or Safari. This is because Apple has not
-        implemented the WebMIDI spec and also{' '}
-        <AboutLink to="https://css-tricks.com/ios-browser-choice/">restricts</AboutLink> iOS devices
-        from using any browser engine but their own.
+        Open <AboutLink to="/library/files">My files</AboutLink> and choose Import. Select Music
+        files for MIDI, MusicXML, MXL, ABC or LilyPond scores. In browsers with folder access,
+        select Folder to link a local directory.
+      </p>
+      <p>
+        For a LilyPond project with multiple files, use the{' '}
+        <AboutLink to="/lilypond-to-musicxml">MusicXML converter</AboutLink>. Keep a backup of your
+        scores. Clearing this browser’s site data removes imported copies and practice progress.
       </p>
     </Article>
   )
 }
-
-function RoadmapSection() {
+function BrowserCompatibilitySection() {
   return (
-    <Article header="Roadmap">
-      <p>We have so many exciting ideas. Things we plan to implement in future releases:</p>
-      <ul className="list-disc px-12">
-        <li>iOS App</li>
-        <li>MusicXML file upload and full Sheet Music display.</li>
-        <li>Progress tracking and song scoring to see improvement over time.</li>
-        <li>
-          Difficulty scaling for algorithmically scaling the difficulty of a song up and down.
-        </li>
-        <li>Record a performance in free play and share it with a link.</li>
-        <li>Small training tools and games.</li>
-      </ul>
+    <Article header="Compatibility">
+      <p>
+        For a piano keyboard, use a browser with Web MIDI support. Connect the keyboard, open MIDI
+        devices, allow access and select the input. In Free play you can also use the Z and Q rows
+        of a computer keyboard.
+      </p>
     </Article>
   )
 }
-
+function ShortcutsSection() {
+  return (
+    <Article header="Keyboard shortcuts">
+      <dl>
+        {[
+          ['Space', 'Play or pause'],
+          ['− / +', 'Adjust tempo'],
+          ['[ / ]', 'Toggle left or right hand'],
+          ['P', 'Toggle loop'],
+          ['Semicolon', 'Toggle Wait'],
+          ['Shift + comma / period', 'Previous or next bar'],
+          ['F', 'Toggle full screen'],
+          ['/', 'Show session stats in the player or focus search in the Library'],
+        ].map(([key, action]) => (
+          <div className="flex justify-between gap-4 border-b border-white/5 py-2" key={key}>
+            <dt>
+              <kbd>{key}</kbd>
+            </dt>
+            <dd className="text-right">{action}</dd>
+          </div>
+        ))}
+      </dl>
+    </Article>
+  )
+}
 function FeedbackSection() {
   return (
     <Article header="Feedback">
@@ -197,7 +189,7 @@ function FeedbackSection() {
 function ProductRecommendations() {
   return (
     <Article
-      header="Product recommendations"
+      header="Keyboard recommendations"
       first="Looking for a Sightread-compatible keyboard? We've got you covered."
     >
       <p>
@@ -240,7 +232,7 @@ function AttributionsSection() {
     return (
       <Link
         {...props}
-        className="cursor-pointer text-gray-800 underline-offset-4 hover:text-gray-950 hover:underline"
+        className="cursor-pointer text-gray-400 underline-offset-4 hover:text-gray-200 hover:underline"
         target="_blank"
         rel="noopener noreferrer"
       >

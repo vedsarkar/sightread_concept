@@ -49,6 +49,7 @@ const parsedMusic: ParsedMusicFile[] = musicFiles
 const manifestJson = parsedMusic.map((parsed: SongMetadata) => {
   let v: any = { ...parsed }
   v.duration = v.parsedSong.duration
+  v.keySignature = v.parsedSong.keySignature
   delete v.parsedSong
   return v
 })

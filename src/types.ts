@@ -19,6 +19,7 @@ export type SongMetadata = {
   file: string
   title: string
   composer?: string
+  keySignature?: KEY_SIGNATURE
   style?: string
   level?: Level
   difficulty: number

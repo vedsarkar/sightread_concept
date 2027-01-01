@@ -1,27 +1,18 @@
-import { cn } from '@/utils'
-import React, { PropsWithChildren } from 'react'
-import Sizer from './Sizer'
-
-function MaxWidthWrapper(props: PropsWithChildren<{ as?: any; className?: string }>) {
-  const className = (props.className ?? '') + ' max-w-(--breakpoint-lg) mx-auto px-8'
-  const Component = props.as ?? 'div'
-  return <Component className={className}>{props.children}</Component>
-}
+import { Link } from 'react-router'
 
 export function MarketingFooter() {
   return (
-    <footer
-      className="bg-foreground/[0.02] dark:bg-foreground/[0.01] w-full border-t border-gray-200 dark:border-gray-800"
-      aria-labelledby="footer-heading"
-    >
-      <h2 id="footer-heading" className="sr-only">
-        Footer
-      </h2>
-      <MaxWidthWrapper className="mx-auto w-full py-4">
-        <div className="text-muted-foreground text-center text-xs sm:text-left">
-          © 2025 Sightread Studio, LLC. All rights reserved.
-        </div>
-      </MaxWidthWrapper>
+    <footer className="border-t border-[var(--rule)] bg-[var(--wash)] text-xs text-gray-400">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 px-8 py-5">
+        <span className="mr-auto">
+          © {new Date().getFullYear()} Sightread Studio, LLC. All rights reserved.
+        </span>
+        <Link to="/updates">Updates</Link>
+        <Link to="/about">About</Link>
+        <a href="https://github.com/sightread/sightread">GitHub</a>
+        <a href="https://discord.gg/bJaf8qZbxy">Discord</a>
+        <a href="https://www.youtube.com/channel/UCGf2AlCRD3ZCc8ahkqBMtqA">YouTube</a>
+      </div>
     </footer>
   )
 }

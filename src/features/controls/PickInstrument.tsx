@@ -35,14 +35,15 @@ export function PickInstrument({
   className,
   size = 'md',
 }: PickInstrumentProps) {
-  const label = formatInstrumentName(value)
+  const label = value === 'acoustic_grand_piano' ? 'Grand Piano' : formatInstrumentName(value)
   const [inputValue, setInputValue] = useState(label)
   const lastSelectedRef = useRef<InstrumentName | null>(null)
   const items = useMemo(
     () =>
       gmInstruments.map((instrument) => ({
         id: instrument,
-        name: formatInstrumentName(instrument),
+        name:
+          instrument === 'acoustic_grand_piano' ? 'Grand Piano' : formatInstrumentName(instrument),
       })),
     [],
   )

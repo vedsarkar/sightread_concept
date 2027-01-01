@@ -23,8 +23,12 @@ import {
 
 const TEXT_FONT = 'monospace'
 const colors = {
-  measure: 'rgba(255,255,255,0.06)',
-  octaveLine: 'rgba(255,255,255,0.035)',
+  get measure() {
+    return document.documentElement.dataset.theme === 'dark' ? '#343331' : '#e6e4d9'
+  },
+  get octaveLine() {
+    return document.documentElement.dataset.theme === 'dark' ? '#403e3c' : '#cecdc3'
+  },
   rangeSelectionFill: '#8b5cf6',
 }
 
@@ -120,7 +124,7 @@ function getFallingNoteItemsInView<T>(state: State): CanvasItem[] {
 
 export function renderFallingVis(givenState: GivenState): void {
   const state: State = deriveState(givenState)
-  state.ctx.fillStyle = '#0f1014' // background color
+  state.ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#100f0f' : '#fffcf0'
   state.ctx.fillRect(0, 0, state.windowWidth, state.height)
 
   const items = getFallingNoteItemsInView(state)
@@ -157,6 +161,7 @@ export function renderFallingVis(givenState: GivenState): void {
     state.pianoMeasurements,
     state.pianoTopY,
     getActiveNotes(state, items.filter((i) => i.type === 'note') as any),
+    !state.constrictView,
   )
 }
 
@@ -225,16 +230,16 @@ function renderGreyBar(state: State) {
 function renderOctaveRuler(state: State) {
   const { ctx } = state
   ctx.save()
-  ctx.lineWidth = 2
+  ctx.lineWidth = 1
   for (let [midiNote, { left }] of Object.entries(state.pianoMeasurements.lanes)) {
     const key = getKey(+midiNote)
     if (key === 'C') {
       ctx.strokeStyle = colors.octaveLine
-      line(ctx, left - 2, 0, left, state.height)
+      line(ctx, left, 0, left, state.height)
     }
     if (key === 'F') {
       ctx.strokeStyle = colors.measure
-      line(ctx, left - 2, 0, left, state.height)
+      line(ctx, left, 0, left, state.height)
     }
   }
   ctx.restore()
@@ -293,7 +298,7 @@ function renderMeasure(measure: SongMeasure, state: State): void {
   const posY = getItemStartEnd(measure, state).start - (state.height - state.noteHitY)
 
   ctx.strokeStyle = ctx.fillStyle = colors.measure
-  ctx.lineWidth = 2
+  ctx.lineWidth = 1
   line(ctx, 0, posY, width, posY)
   ctx.strokeStyle = 'rgb(130,130,130)'
   ctx.fillStyle = 'rgb(130,130,130)'

@@ -2,10 +2,10 @@ import midiState, { useRecordMidi } from '@/features/midi'
 import { SongVisualizer } from '@/features/SongVisualization'
 import { InstrumentName, useSynth } from '@/features/synth'
 import { useLazyStableRef } from '@/hooks'
-import { MidiModal } from '@/pages/play/components/MidiModal'
 import { MidiStateEvent, SongConfig } from '@/types'
 import { bytesToBase64 } from '@/utils'
 import { useCallback, useEffect, useState } from 'react'
+import { useParams } from 'react-router'
 import RecordingModal from './components/RecordingModal'
 import TopBar from './components/TopBar'
 import JamBar from './JamBar'
@@ -15,7 +15,8 @@ export default function FreePlay() {
   const [instrumentName, setInstrumentName] = useState<InstrumentName>('acoustic_grand_piano')
   const synthState = useSynth(instrumentName)
   const freePlayer = useLazyStableRef(() => new FreePlayer())
-  const [isMidiModalOpen, setMidiModal] = useState(false)
+  const { code } = useParams()
+  const [jamOpen, setJamOpen] = useState(Boolean(code))
   const { isRecording, startRecording, stopRecording } = useRecordMidi(midiState)
   const [recordingPreview, setRecordingPreview] = useState('')
 
@@ -58,10 +59,8 @@ export default function FreePlay() {
         autoFocus
       >
         <TopBar
-          onClickMidi={(e) => {
-            e.stopPropagation()
-            setMidiModal(!isMidiModalOpen)
-          }}
+          onJam={() => setJamOpen(!jamOpen)}
+          jamOpen={jamOpen}
           onClickRecord={(e) => {
             e.stopPropagation()
             if (!isRecording) {
@@ -80,8 +79,18 @@ export default function FreePlay() {
           value={instrumentName}
           onChange={(name) => setInstrumentName(name)}
         />
-        <JamBar />
-        <MidiModal isOpen={isMidiModalOpen} onClose={() => setMidiModal(false)} />
+        <div
+          hidden={!jamOpen}
+          className="site-surface absolute top-16 right-3 z-20 w-72 max-w-[94vw] rounded-xl border p-3 text-sm shadow-lg"
+        >
+          <div className="flex items-center justify-between border-b border-white/10 pb-2">
+            <strong>Jam</strong>
+            <button aria-label="Close jam panel" onClick={() => setJamOpen(false)}>
+              ✕
+            </button>
+          </div>
+          <JamBar />
+        </div>
         <RecordingModal
           show={recordingPreview.length > 0}
           onClose={() => setRecordingPreview('')}

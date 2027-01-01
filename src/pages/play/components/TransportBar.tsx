@@ -1,7 +1,9 @@
 import { Popover, Slider, Tooltip } from '@/components'
 import { useSongScrubTimes } from '@/features/controls'
 import { usePlayer } from '@/features/player'
+import { Hands } from '@/features/SongPreview/Selectors'
 import { Check, Gauge, Hourglass, Metronome, Pause, Play, Repeat, SkipBack, Volume2 } from '@/icons'
+import type { Hand } from '@/types'
 import { round } from '@/utils'
 import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
@@ -10,6 +12,10 @@ import { Button, Menu, MenuItem, MenuTrigger, TooltipTrigger } from 'react-aria-
 import { getSpeedPresetOptions } from './speedPresets'
 
 type TransportBarProps = {
+  hand: Hand
+  onHand: (v: Hand) => void
+  countdown: boolean
+  onCountdown: () => void
   isPlaying: boolean
   isLoading: boolean
   onTogglePlaying: () => void
@@ -23,6 +29,10 @@ type TransportBarProps = {
 }
 
 export default function TransportBar({
+  hand,
+  onHand,
+  countdown,
+  onCountdown,
   isPlaying,
   isLoading,
   onTogglePlaying,
@@ -44,7 +54,7 @@ export default function TransportBar({
   const speedOptions = getSpeedPresetOptions(bpmModifier)
 
   return (
-    <div className="flex h-12 items-center justify-between border-t border-[#23242b] bg-[#141419] px-4 text-gray-200">
+    <div className="flex h-12 items-center justify-between border-t border-[var(--rule)] bg-[var(--paper)] px-4 text-gray-200">
       <div className="flex items-center gap-3">
         <Button
           className="text-gray-400 transition hover:text-white"
@@ -55,7 +65,7 @@ export default function TransportBar({
           <SkipBack className="h-5 w-5" />
         </Button>
         <Button
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-violet-600 text-white shadow-[0_0_12px_rgba(139,92,246,0.35)] transition hover:bg-violet-500 active:scale-95"
+          className="primary-action flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-violet-500 active:scale-95"
           aria-label={isPlaying ? 'Pause' : 'Play'}
           onPress={onTogglePlaying}
           onMouseDown={(event) => event.preventDefault()}
@@ -93,11 +103,15 @@ export default function TransportBar({
             Measure {measure}
           </span>
         </div>
-        <div className="hidden h-6 w-px bg-[#2a2b32] md:block" />
+        <div className="hidden xl:block">
+          <Hands value={hand} onChange={onHand} />
+        </div>
+        <div className="hidden h-6 w-px bg-[var(--line)] md:block" />
         <div className="hidden items-center gap-2 md:flex">
           <TogglePill
             isActive={isMetronomeOn}
             label="Metronome"
+            content="Metronome"
             icon={<Metronome />}
             onPress={onToggleMetronome}
           />
@@ -114,13 +128,13 @@ export default function TransportBar({
                 className={clsx(
                   'flex items-center gap-1.5 rounded border px-2.5 py-1 text-xs font-medium transition',
                   isBpmModified
-                    ? 'border-violet-500/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20'
-                    : 'border-transparent bg-[#1e2028] text-gray-300 hover:bg-[#232633]',
+                    ? 'border-violet-500/30 bg-violet-500/10 text-violet-400 hover:bg-violet-500/20'
+                    : 'border-transparent bg-[var(--paper)] text-gray-300 hover:bg-[var(--wash)]',
                 )}
               >
                 <Gauge
                   className={
-                    isBpmModified ? 'h-3.5 w-3.5 text-violet-200' : 'h-3.5 w-3.5 text-gray-400'
+                    isBpmModified ? 'h-3.5 w-3.5 text-violet-400' : 'h-3.5 w-3.5 text-gray-400'
                   }
                 />
                 {round(bpmModifier * 100)}%
@@ -159,7 +173,14 @@ export default function TransportBar({
             </Popover>
           </MenuTrigger>
         </div>
-        <div className="h-6 w-px bg-[#2a2b32]" />
+        <div className="h-6 w-px bg-[var(--line)]" />
+        <button
+          aria-pressed={countdown}
+          onClick={onCountdown}
+          className="hidden rounded border border-[var(--line)] px-2 py-1 text-xs aria-pressed:border-violet-500 aria-pressed:text-violet-400 lg:block"
+        >
+          Countdown
+        </button>
         <TogglePill
           isActive={isLooping}
           label="Loop"
@@ -189,16 +210,18 @@ function TogglePill({
   onPress,
   showStateText = true,
 }: TogglePillProps) {
-  const iconClasses = isActive ? 'h-3.5 w-3.5 text-violet-200' : 'h-3.5 w-3.5 text-gray-400'
+  const iconClasses = isActive ? 'h-3.5 w-3.5 text-violet-400' : 'h-3.5 w-3.5 text-gray-400'
   const styledIcon = React.cloneElement(icon, { className: iconClasses })
   const showContent = content !== undefined || showStateText
   return (
     <TooltipTrigger>
       <Button
+        aria-pressed={isActive}
+        aria-label={label}
         className={`flex items-center gap-1.5 rounded px-2.5 py-1 text-xs font-medium transition ${
           isActive
-            ? 'border border-violet-500/30 bg-violet-500/10 text-violet-200 hover:bg-violet-500/20'
-            : 'border border-transparent bg-[#1e2028] text-gray-300 hover:bg-[#232633]'
+            ? 'border border-violet-500/30 bg-violet-500/10 text-violet-400 hover:bg-violet-500/20'
+            : 'border border-transparent bg-[var(--paper)] text-gray-300 hover:bg-[var(--wash)]'
         }`}
         onPress={onPress}
         onMouseDown={(event) => event.preventDefault()}

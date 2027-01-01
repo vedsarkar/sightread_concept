@@ -44,7 +44,7 @@ export default function TopBar({
   onChangeConfig,
 }: TopBarProps) {
   return (
-    <div className="relative z-10 h-24 w-screen border-b border-[#20222a] bg-[#15161b] px-4 lg:h-14">
+    <div className="site-surface relative z-10 h-24 w-screen border-b border-[var(--rule)] bg-[var(--paper)] px-4 lg:h-14">
       <div className="flex h-14 items-center justify-between">
         <div className="flex items-center gap-3">
           <ButtonWithTooltip tooltip="Back" onClick={onClickBack}>

@@ -5,11 +5,17 @@ import { Providers } from './providers'
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
 
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{document.documentElement.dataset.theme=localStorage.getItem('appearance.dark')==='true'?'dark':'light'}catch{}",
+          }}
+        />
         <title>Sightread</title>
         <meta name="author" content="Jake Fried" />
         <meta name="description" content="app for learning piano" />
