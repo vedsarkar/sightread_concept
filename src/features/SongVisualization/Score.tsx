@@ -15,6 +15,7 @@ import {
 } from 'vexflow'
 import { usePlayer } from '../player'
 import { transposeKeySignature } from '../theory'
+import { appendBrace, staffGeometry } from './grandStaff'
 import { addChord, pitchColors, staffStops, svgPaint, type Stop } from './pitchPaint'
 
 const pitches = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b']
@@ -172,8 +173,20 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
             config,
           )
         })
-        if (!col)
-          new StaveConnector(staves[0], staves[1]).setType('brace').setContext(context).draw()
+        const top = staves[0].getYForLine(0)
+        const bottom = staves[1].getYForLine(4)
+        const space = staves[0].getYForLine(1) - top
+        if (!col) appendBrace(svg, x, top, bottom, space, svg.getAttribute('fill') || '#100f0f')
+        if (col === cols - 1 || bar === song.measures.at(-1)) {
+          context.save()
+          context.fillRect(
+            x + w - (staffGeometry.bar * space) / 2,
+            top,
+            staffGeometry.bar * space,
+            bottom - top,
+          )
+          context.restore()
+        }
         new StaveConnector(staves[0], staves[1]).setType('singleLeft').setContext(context).draw()
         const left = Math.max(...staves.map((s) => s.getNoteStartX()))
         const right = x + w - 8
@@ -234,9 +247,14 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
         for (const group of groups) {
           group.querySelectorAll<SVGPathElement>('.vf-stave > path').forEach((path, i) => {
             path.style.stroke = paints[i % 5]
-            path.style.strokeOpacity = '0.55'
           })
         }
+      }
+      for (const path of svg.querySelectorAll<SVGPathElement>('.vf-stave > path')) {
+        path.style.strokeLinecap = 'round'
+        path.style.strokeWidth = String(staffGeometry.line * 10)
+        if (!path.style.stroke) path.style.stroke = '#686762'
+        else path.style.strokeOpacity = '0.65'
       }
       setFailed(false)
     } catch (error) {

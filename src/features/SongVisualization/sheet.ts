@@ -10,6 +10,7 @@ import {
 } from '@/features/theory'
 import type { Clef } from '@/types'
 import type { GivenState } from './canvas-renderer'
+import { drawBrace, staffGeometry } from './grandStaff'
 import type { Attack, HeroScore, Side } from './heroRhythm'
 import { addChord, canvasPaint, pitchColors, staffStops, type Stop } from './pitchPaint'
 
@@ -347,10 +348,10 @@ export function renderSheetVis(state: GivenState, score: HeroScore) {
     score.quarter(state.time) < score.bars[0].end
       ? player.getTimeSignatureForTime(player.getCountdownTimeReference_(0))
       : (state.timeSignature ?? { numerator: 4, denominator: 4 })
-  const timeX = Math.max(134, 79 + key.notes.length * space)
+  const timeX = Math.max(134, 88 + key.notes.length * space)
   const clip = timeX + 38
   const cursor = Math.max(clip + 17, Math.min(330, w * 0.23))
-  const gap = both ? (meter.numerator === 3 ? 196 : 161) : 0
+  const gap = both ? (meter.numerator === 3 ? 196 : staffGeometry.separation * space) : 0
   const start = h * 0.5 - gap / 2 - 34 - (both ? -20 : 25)
   const bottom = start + gap + 68
   const remaining = player.visualCountdown(state.time)
@@ -359,8 +360,8 @@ export function renderSheetVis(state: GivenState, score: HeroScore) {
     ((w - cursor) * 0.56 * remaining) / ((meter.numerator * 4) / meter.denominator),
   )
   const origin = cursor + countWidth - score.quarter(state.time) * score.spacing
-  const startX = 17
-  const line = dark ? '#575653' : '#b7b6ae'
+  const startX = both ? 1.5 * space : space
+  const line = dark ? '#898882' : '#767570'
   for (const [i, side] of score.sides.entries()) {
     const top = start + gap * i
     const lines = state.coloredNotes ? staffStops() : undefined
@@ -383,7 +384,8 @@ export function renderSheetVis(state: GivenState, score: HeroScore) {
           }
       }
     }
-    ctx.globalAlpha = lines?.[0].length ? 0.52 : 1
+    ctx.lineCap = 'round'
+    ctx.globalAlpha = lines?.[0].length ? 0.65 : 1
     for (let n = 0; n < 5; n++)
       stroke(
         ctx,
@@ -392,13 +394,14 @@ export function renderSheetVis(state: GivenState, score: HeroScore) {
         w,
         top + n * space,
         lines?.[n].length ? canvasPaint(ctx, lines[n]) : line,
-        2,
+        staffGeometry.line * space,
       )
     ctx.globalAlpha = 1
+    ctx.lineCap = 'butt'
     glyph(
       ctx,
       side === 'right' ? glyphs.gClef : glyphs.fClef,
-      23,
+      startX + 6,
       top + (side === 'right' ? 3 : 1) * space,
       ink,
     )
@@ -407,7 +410,7 @@ export function renderSheetVis(state: GivenState, score: HeroScore) {
       glyph(
         ctx,
         key.type === 'sharp' ? glyphs.accidentalSharp : glyphs.accidentalFlat,
-        74 + j * space,
+        startX + 56 + j * space,
         top + (rows[j] + (side === 'left' ? 2 : 0)) * half,
         ink,
       ),
@@ -420,7 +423,8 @@ export function renderSheetVis(state: GivenState, score: HeroScore) {
       glyph(ctx, text, timeX + 7, top + (1 + 2 * j) * space, ink)
     }
   }
-  stroke(ctx, startX, start, startX, bottom, ink)
+  if (both) drawBrace(ctx, startX, start, bottom, space, ink)
+  stroke(ctx, startX, start, startX, bottom, ink, staffGeometry.opening * space)
   ctx.save()
   ctx.beginPath()
   ctx.rect(clip, 0, w - clip, h)
@@ -429,11 +433,11 @@ export function renderSheetVis(state: GivenState, score: HeroScore) {
     const x = origin + bar.end * score.spacing - 18
     if (x < clip) continue
     if (origin + bar.start * score.spacing > w) break
-    stroke(ctx, x, start, x, bottom, rule)
+    stroke(ctx, x, start, x, bottom, rule, staffGeometry.bar * space)
     const divisions = Math.round(bar.end - bar.start)
     for (let i = 1; i < divisions; i++) {
       const bx = origin + (bar.start + i) * score.spacing
-      if (bx > clip) stroke(ctx, bx, start, bx, bottom, line, 1)
+      if (bx > clip) stroke(ctx, bx, start, bx, bottom, dark ? '#575653' : '#cecdc3', 1)
     }
   }
   for (const [index, side] of score.sides.entries())
