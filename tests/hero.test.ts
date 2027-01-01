@@ -1,6 +1,5 @@
 import { expect, test } from 'bun:test'
 import { buildHeroScore, writtenDuration } from '../src/features/SongVisualization/heroRhythm'
-import { addChord, staffStops } from '../src/features/SongVisualization/pitchPaint'
 import { inferKey } from '../src/features/theory'
 import type { Song, SongNote } from '../src/types'
 
@@ -61,22 +60,4 @@ test('fast passages keep two noteheads of space per sixteenth', () => {
   const song = fixture([attack(0, 0.25), attack(0.25, 0.25)])
   song.bpms[0].bpm = 160
   expect(buildHeroScore(song, hands, 'both').spacing / 4).toBeGreaterThanOrEqual(44)
-})
-
-test('staff gradients preserve chord order across successive beats', () => {
-  const lines = staffStops()
-  addChord(lines, 10, ['blue', 'green', 'red'])
-  addChord(lines, 60, ['orange'])
-  expect(lines[0]).toEqual([
-    [10, 'blue'],
-    [60, 'orange'],
-  ])
-  expect(lines[2]).toEqual([
-    [10, 'green'],
-    [60, 'orange'],
-  ])
-  expect(lines[4]).toEqual([
-    [10, 'red'],
-    [60, 'orange'],
-  ])
 })

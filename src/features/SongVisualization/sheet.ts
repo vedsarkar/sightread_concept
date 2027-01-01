@@ -12,7 +12,7 @@ import type { Clef } from '@/types'
 import type { GivenState } from './canvas-renderer'
 import { drawBrace, staffGeometry } from './grandStaff'
 import type { Attack, HeroScore, Side } from './heroRhythm'
-import { addChord, canvasPaint, pitchColors, staffStops, type Stop } from './pitchPaint'
+import { pitchColors } from './pitchPaint'
 
 const handColor = { right: '#2878ba', left: '#d1642e' }
 const space = 17
@@ -22,13 +22,7 @@ const dotted = new Set([3, 1.5, 0.75, 0.375, 0.1875])
 const headWidth = 22
 
 // Use the same music font for heads, flags, accidentals, rests and the fixed clefs.
-function glyph(
-  ctx: CanvasRenderingContext2D,
-  symbol: string,
-  x: number,
-  y: number,
-  color: string | CanvasGradient,
-) {
+function glyph(ctx: CanvasRenderingContext2D, symbol: string, x: number, y: number, color: string) {
   ctx.font = musicFont
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
@@ -41,7 +35,7 @@ function stroke(
   y: number,
   toX: number,
   toY: number,
-  color: string | CanvasGradient,
+  color: string,
   width = 1.5,
 ) {
   ctx.beginPath()
@@ -51,13 +45,7 @@ function stroke(
   ctx.lineWidth = width
   ctx.stroke()
 }
-function dot(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  r: number,
-  color: string | CanvasGradient,
-) {
+function dot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
   ctx.fillStyle = color
   ctx.beginPath()
   ctx.arc(x, y, r, 0, Math.PI * 2)
@@ -90,10 +78,6 @@ function staff(
   const now = score.quarter(state.time)
   const first = score.bars.findIndex((b) => beatX(b.end) >= left - 40)
   if (first < 0) return
-  const colors = (a: Attack): Stop[] =>
-    a.notes
-      .map<Stop>((n) => [y(pitch(n)), pitchColors[getKey(pitch(n), key)[0]]])
-      .sort((a, b) => a[0] - b[0])
   const ties = new Map<number, { x: number; y: number }>()
   for (let index = first; index < score.bars.length; index++) {
     const bar = score.bars[index]
@@ -119,16 +103,6 @@ function staff(
         ? sign * (beamed ? 48 : 58) +
           sign * Math.max(...group.map((a, i) => sign * (edge(a) - delta(i))))
         : 0
-      const beamPaint =
-        state.coloredNotes && beamed
-          ? canvasPaint(
-              ctx,
-              group.map((a) => {
-                const stops = colors(a)
-                return [stemX(a), stops[down ? stops.length - 1 : 0][1]]
-              }),
-            )
-          : undefined
       for (const [i, a] of group.entries()) {
         const x = beatX(a.beat)
         const held =
@@ -156,7 +130,9 @@ function staff(
           continue
         }
         const ys = a.notes.map((n) => y(pitch(n)))
-        const stemPaint = state.coloredNotes ? canvasPaint(ctx, colors(a), true) : base
+        const stemPaint = state.coloredNotes
+          ? pitchColors[getKey((down ? Math.min : Math.max)(...a.notes.map(pitch)), key)[0]]
+          : base
         const stemTop = beamY + delta(i)
         if (duration < 4) {
           stroke(
@@ -182,7 +158,7 @@ function staff(
             beamY + delta(i - 1),
             stemX(a) + 1,
             stemTop,
-            beamPaint ?? base,
+            state.coloredNotes ? ink : base,
             8,
           )
           for (const [limit, offset] of [
@@ -202,7 +178,7 @@ function staff(
               beamY + delta(i - 1) + dy * from - sign * offset,
               stemX(previous) + dx * to,
               beamY + delta(i - 1) + dy * to - sign * offset,
-              beamPaint ?? base,
+              state.coloredNotes ? ink : base,
               7,
             )
           }
@@ -364,28 +340,7 @@ export function renderSheetVis(state: GivenState, score: HeroScore) {
   const line = dark ? '#898882' : '#767570'
   for (const [i, side] of score.sides.entries()) {
     const top = start + gap * i
-    const lines = state.coloredNotes ? staffStops() : undefined
-    if (lines) {
-      for (const bar of score.bars) {
-        if (origin + bar.end * score.spacing < clip - 200) continue
-        if (origin + bar.start * score.spacing > w + 200) break
-        for (const group of bar[side])
-          for (const a of group) {
-            const x = origin + a.beat * score.spacing
-            if (x >= clip - 200 && x <= w + 200 && a.notes.length)
-              addChord(
-                lines,
-                x,
-                a.notes
-                  .map((n) => transposeMidi(n.midiNote, state.transpose))
-                  .sort((a, b) => b - a)
-                  .map((m) => pitchColors[getKey(m, state.keySignature)[0]]),
-              )
-          }
-      }
-    }
     ctx.lineCap = 'round'
-    ctx.globalAlpha = lines?.[0].length ? 0.65 : 1
     for (let n = 0; n < 5; n++)
       stroke(
         ctx,
@@ -393,7 +348,7 @@ export function renderSheetVis(state: GivenState, score: HeroScore) {
         top + n * space,
         w,
         top + n * space,
-        lines?.[n].length ? canvasPaint(ctx, lines[n]) : line,
+        state.coloredNotes ? ink : line,
         staffGeometry.line * space,
       )
     ctx.globalAlpha = 1

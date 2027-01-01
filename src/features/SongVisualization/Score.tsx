@@ -16,7 +16,7 @@ import {
 import { usePlayer } from '../player'
 import { transposeKeySignature } from '../theory'
 import { appendBrace, staffGeometry } from './grandStaff'
-import { addChord, pitchColors, staffStops, svgPaint, type Stop } from './pitchPaint'
+import { pitchColors } from './pitchPaint'
 
 const pitches = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b']
 const lengths = [16, 12, 8, 6, 4, 3, 2, 1]
@@ -117,23 +117,10 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
         svg.setAttribute('fill', '#fffcf0')
         svg.setAttribute('stroke', '#fffcf0')
       }
-      function paintGroup(group: SVGElement, paint: string) {
-        for (const el of group.querySelectorAll<SVGElement>('path,rect,text,line,polygon')) {
-          if (el.getAttribute('fill') !== 'none') el.style.fill = paint
-          if (
-            el.getAttribute('stroke') !== 'none' &&
-            (el.hasAttribute('stroke') ||
-              el.tagName === 'line' ||
-              el.getAttribute('fill') === 'none')
-          )
-            el.style.stroke = paint
-        }
-      }
       const key = transposeKeySignature(
         config.keySignature ?? song.keySignature ?? 'C',
         config.transpose ?? 0,
       )
-      const systems = new Map<number, { groups: SVGElement[]; lines: Stop[][] }>()
       song.measures.slice(page * count, (page + 1) * count).forEach((bar, index) => {
         const col = index % cols
         const w = cell + (col ? 0 : header)
@@ -144,7 +131,6 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
           song.timeSignature
         const notes = byBar.get(bar.number) ?? []
         const staves = [new Stave(x, y, w), new Stave(x, y + gap, w)]
-        const staffGroups: SVGElement[] = []
         const voices = staves.map((stave, i) => {
           const clef = i === 0 ? 'treble' : 'bass'
           if (!col) stave.addClef(clef).addKeySignature(key)
@@ -155,9 +141,7 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
           )
             stave.addTimeSignature(signature.numerator + '/' + signature.denominator)
           if (!i && !col && index + page * count > 0) stave.setMeasure(bar.number)
-          if (config.coloredNotes) staffGroups.push(context.openGroup('pitch-staff'))
           stave.setContext(context).draw()
-          if (config.coloredNotes) context.closeGroup()
           return notation(
             song,
             bar,
@@ -197,43 +181,20 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
         formatter.format(voices, Math.max(30, right - left))
         voices.forEach((v, i) => {
           staves[i].setNoteStartX(left)
+          if (config.coloredNotes) {
+            for (const tick of v.getTickables() as StaveNote[]) {
+              if (tick.isRest()) continue
+              const colors = tick.getKeys().map((k) => pitchColors[k[0].toUpperCase()])
+              colors.forEach((color, j) =>
+                tick.setKeyStyle(j, { fillStyle: color, strokeStyle: color }),
+              )
+              const stem = colors[tick.getStemDirection() > 0 ? colors.length - 1 : 0]
+              tick.setStemStyle({ fillStyle: stem, strokeStyle: stem })
+            }
+          }
           v.draw(context, staves[i])
         })
-        const stopsFor = (tick: StaveNote): Stop[] =>
-          tick.getKeys().map((k, i) => [tick.getYs()[i], pitchColors[k[0].toUpperCase()]])
-        if (config.coloredNotes)
-          voices.forEach((voice, i) => {
-            const id = Math.floor(index / cols) * 2 + i
-            const system = systems.get(id) ?? { groups: [], lines: staffStops() }
-            systems.set(id, system)
-            system.groups.push(staffGroups[i])
-            for (const tick of voice.getTickables() as StaveNote[]) {
-              if (tick.isRest()) continue
-              const chord = stopsFor(tick)
-              addChord(
-                system.lines,
-                tick.getAbsoluteX(),
-                chord.sort((a, b) => a[0] - b[0]).map((c) => c[1]),
-              )
-              const group = tick.getSVGElement()
-              if (group) paintGroup(group, svgPaint(svg, chord, true))
-            }
-          })
-        beams.forEach((b) => {
-          const group = config.coloredNotes ? context.openGroup('pitch-beam') : null
-          b.setContext(context).draw()
-          if (group) {
-            context.closeGroup()
-            const stops = b
-              .getNotes()
-              .filter((n) => !n.isRest())
-              .map<Stop>((n) => {
-                const chord = stopsFor(n as StaveNote).sort((a, b) => a[0] - b[0])
-                return [n.getStemX(), chord[b.getStemDirection() > 0 ? 0 : chord.length - 1][1]]
-              })
-            if (stops.length) paintGroup(group, svgPaint(svg, stops))
-          }
-        })
+        beams.forEach((b) => b.setContext(context).draw())
         bounds.push({
           left: voices[0].getTickables()[0]?.getAbsoluteX() ?? left,
           right,
@@ -241,20 +202,12 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
           bar,
         })
       })
-      for (const { groups, lines } of systems.values()) {
-        if (!lines[0].length) continue
-        const paints = lines.map((line) => svgPaint(svg, line))
-        for (const group of groups) {
-          group.querySelectorAll<SVGPathElement>('.vf-stave > path').forEach((path, i) => {
-            path.style.stroke = paints[i % 5]
-          })
-        }
-      }
       for (const path of svg.querySelectorAll<SVGPathElement>('.vf-stave > path')) {
         path.style.strokeLinecap = 'round'
         path.style.strokeWidth = String(staffGeometry.line * 10)
-        if (!path.style.stroke) path.style.stroke = '#686762'
-        else path.style.strokeOpacity = '0.65'
+        path.style.stroke = config.coloredNotes
+          ? svg.getAttribute('stroke') || '#100f0f'
+          : '#686762'
       }
       setFailed(false)
     } catch (error) {
