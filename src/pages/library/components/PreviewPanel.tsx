@@ -14,7 +14,13 @@ import { Button } from 'react-aria-components'
 import { createSearchParams, useNavigate } from 'react-router'
 import { LevelLabel } from '../levels'
 
-export default function PreviewPanel({ songMeta }: { songMeta?: SongMetadata }) {
+export default function PreviewPanel({
+  songMeta,
+  library,
+}: {
+  songMeta?: SongMetadata
+  library: Record<string, unknown>
+}) {
   const [view, setView] = useState<VisualizationMode>('falling-notes')
   const [copy, setCopy] = useState('')
   const player = usePlayer()
@@ -27,7 +33,7 @@ export default function PreviewPanel({ songMeta }: { songMeta?: SongMetadata }) 
     if (!songMeta) return
     player.stop()
     const search = createSearchParams({ id: songMeta.id, source: songMeta.source }).toString()
-    navigate({ pathname: '/play', search: `?${search}` })
+    navigate({ pathname: '/play', search: `?${search}` }, { state: { library } })
   }
 
   useEventListener<KeyboardEvent>('keydown', (event) => {
@@ -144,10 +150,13 @@ export default function PreviewPanel({ songMeta }: { songMeta?: SongMetadata }) 
               player.stop()
               const params = createSearchParams({ id: songMeta.id, source: songMeta.source })
               if (label === 'Practice') params.set('mode', 'practice')
-              navigate({
-                pathname: label === 'Edit song' ? '/song' : '/play',
-                search: '?' + params,
-              })
+              navigate(
+                {
+                  pathname: label === 'Edit song' ? '/song' : '/play',
+                  search: '?' + params,
+                },
+                { state: { library } },
+              )
             }}
           >
             {label}

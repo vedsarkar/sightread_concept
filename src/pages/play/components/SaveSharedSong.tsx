@@ -30,7 +30,7 @@ export function SaveSharedSong({ data }: { data: string }) {
   }
   return (
     <form
-      className="site-surface absolute top-2 left-1/2 z-10 flex w-max max-w-[96vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2 rounded-lg border p-2 text-sm shadow-lg"
+      className="site-surface absolute top-2 left-1/2 z-10 flex w-max max-w-[92vw] -translate-x-1/2 flex-wrap items-center justify-start gap-2 rounded-lg border p-2 text-sm shadow-lg sm:justify-center"
       onSubmit={(e) => {
         e.preventDefault()
         void save()

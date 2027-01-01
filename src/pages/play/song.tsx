@@ -8,13 +8,15 @@ import { useEventListener, usePlayerState, useSongSettings } from '@/hooks'
 import type { SongSource, TrackSetting } from '@/types'
 import { ArrowLeft, Pause, Play, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 
 export default function SongSetup() {
   const { currentTime, duration } = useSongScrubTimes()
   const [muted, setMuted] = useState(false)
   const [solo, setSolo] = useState<number>()
   const marker = useRef<HTMLDivElement>(null)
+  const { state: routeState } = useLocation()
+  const backTo = routeState?.library?.path ?? '/library'
   const [params] = useSearchParams()
   const source = params.get('source') as SongSource
   const raw = params.get('id') ?? ''
@@ -87,7 +89,7 @@ export default function SongSetup() {
     <div className="site-surface flex min-h-screen flex-col">
       <title>Song setup | Sightread</title>
       <header className="flex flex-wrap items-center gap-4 border-b border-white/5 px-5 py-3 text-sm">
-        <Link to="/library" aria-label="Library">
+        <Link state={routeState} to={backTo} aria-label="Library">
           <ArrowLeft size={20} />
         </Link>
         <h1 className="mr-auto truncate font-semibold">
@@ -145,6 +147,7 @@ export default function SongSetup() {
         {song && (
           <Link
             className="primary-action rounded-md px-4 py-2 font-semibold"
+            state={routeState}
             to={'/play?' + params}
           >
             Play

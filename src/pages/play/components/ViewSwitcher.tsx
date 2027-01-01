@@ -1,8 +1,9 @@
 import { Popover, Select } from '@/components'
 import { SelectItem } from '@/components/Select'
 import { getKeySignatures, KEY_SIGNATURE, NOTE_LABELS } from '@/features/theory'
+import { useWindowWidth } from '@/hooks'
 import { Song, SongConfig, VisualizationMode } from '@/types'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Monitor } from 'lucide-react'
 import { Button, Dialog, DialogTrigger } from 'react-aria-components'
 import { SegmentedToggle, SettingRow, SidebarSwitch } from './SettingsPanel'
 
@@ -19,34 +20,56 @@ type ViewSwitcherProps = {
 }
 
 export default function ViewSwitcher({ config, song, onChange }: ViewSwitcherProps) {
+  const compact = useWindowWidth() < 1024
   const { visualization, noteLabels, coloredNotes, keySignature } = config
   const modeLabel = MODES.find((m) => m.id === visualization)?.label
 
   return (
-    <div className="flex items-center gap-1 rounded-lg bg-black/30 p-0.5">
-      <SegmentedToggle
-        className="w-64 text-[11px]"
-        value={visualization}
-        options={MODES}
-        onChange={(id) => onChange({ ...config, visualization: id as VisualizationMode })}
-      />
+    <div className="flex items-center gap-1 rounded-lg lg:bg-[var(--wash)] lg:p-0.5">
+      {!compact && (
+        <SegmentedToggle
+          className="w-64 text-[11px]"
+          value={visualization}
+          options={MODES}
+          onChange={(id) => onChange({ ...config, visualization: id as VisualizationMode })}
+        />
+      )}{' '}
       <DialogTrigger>
         <Button
-          aria-label={`${modeLabel} options`}
+          aria-label={compact ? 'View: ' + modeLabel : modeLabel + ' options'}
           className="rounded-md p-1 text-gray-400 hover:text-white"
         >
-          <ChevronDown className="h-4 w-4" />
+          {compact ? <Monitor size={21} /> : <ChevronDown className="h-4 w-4" />}
         </Button>
-        <Popover placement="bottom" className="w-72">
+        <Popover placement="bottom" className="site-surface w-72 border">
           <Dialog
             aria-label={`${modeLabel} options`}
             className="flex flex-col gap-3 p-4 outline-none"
           >
+            {compact && (
+              <SegmentedToggle
+                className="w-64 text-[11px]"
+                value={visualization}
+                options={MODES}
+                onChange={(id) => onChange({ ...config, visualization: id as VisualizationMode })}
+              />
+            )}
             {visualization !== 'falling-notes' && (
               <>
+                {visualization === 'sheet' && (
+                  <SettingRow title="Piano roll below">
+                    <SidebarSwitch
+                      label="Piano roll below"
+                      size="sm"
+                      isSelected={!!config.pianoRollBelow}
+                      onChange={(value) => onChange({ ...config, pianoRollBelow: value })}
+                    />
+                  </SettingRow>
+                )}
                 <SettingRow title="Colored notes">
                   <SidebarSwitch
                     size="sm"
+                    label="Colored notes"
                     isSelected={coloredNotes}
                     onChange={(value) => onChange({ ...config, coloredNotes: value })}
                   />

@@ -1,7 +1,8 @@
 import midiState, { useRecordMidi } from '@/features/midi'
+import { usePersistedState } from '@/features/persist'
 import { SongVisualizer } from '@/features/SongVisualization'
 import { InstrumentName, useSynth } from '@/features/synth'
-import { useLazyStableRef } from '@/hooks'
+import { useLazyStableRef, useWindowWidth } from '@/hooks'
 import { MidiStateEvent, SongConfig } from '@/types'
 import { bytesToBase64 } from '@/utils'
 import { useCallback, useEffect, useState } from 'react'
@@ -9,10 +10,18 @@ import { useParams } from 'react-router'
 import RecordingModal from './components/RecordingModal'
 import TopBar from './components/TopBar'
 import JamBar from './JamBar'
+import KeyboardRange, { keyboardRange } from './KeyboardRange'
 import FreePlayer from './utils/free-player'
 
 export default function FreePlay() {
-  const [instrumentName, setInstrumentName] = useState<InstrumentName>('acoustic_grand_piano')
+  const [instrumentName, setInstrumentName] = usePersistedState<InstrumentName>(
+    'jam.instrument',
+    'acoustic_grand_piano',
+  )
+  const [color, onColor] = usePersistedState('jam.color', '#2878ba')
+  const [offset, setOffset] = useState(0)
+  const width = useWindowWidth()
+  const range = width < 768 ? keyboardRange(width, offset) : undefined
   const synthState = useSynth(instrumentName)
   const freePlayer = useLazyStableRef(() => new FreePlayer())
   const { code } = useParams()
@@ -59,6 +68,8 @@ export default function FreePlay() {
         autoFocus
       >
         <TopBar
+          color={color}
+          onColor={onColor}
           onJam={() => setJamOpen(!jamOpen)}
           jamOpen={jamOpen}
           onClickRecord={(e) => {
@@ -122,8 +133,11 @@ export default function FreePlay() {
             handSettings={{ 1: { hand: 'right' } }}
             getTime={() => freePlayer.getTime()}
             constrictView={false}
+            keyboardRange={range}
+            noteColor={color}
           />
         </div>
+        {range && <KeyboardRange range={range} onMove={setOffset} />}
       </div>
     </>
   )

@@ -7,7 +7,7 @@ import * as React from 'react'
 import { useMemo, useState } from 'react'
 import { useCollator } from 'react-aria'
 import { Cell, Column, Table as RacTable, Row, TableBody, TableHeader } from 'react-aria-components'
-import { levelIndex, LevelLabel } from '../../levels'
+import { LevelBars, levelIndex, LevelLabel } from '../../levels'
 
 type SongsTableProps = {
   rows: SongMetadata[]
@@ -96,14 +96,14 @@ export default function Table({ rows, selectedId, onSelectRow, previewEnabled }:
             <Column
               id="level"
               allowsSorting
-              className={clsx(headerClass, 'w-24 text-left sm:w-32')}
+              className={clsx(headerClass, 'w-16 text-left sm:w-32')}
             >
               {({ sortDirection }) => <SortHeader label="Level" sortDirection={sortDirection} />}
             </Column>
             <Column
               id="duration"
               allowsSorting
-              className={clsx(headerClass, 'w-16 text-right sm:w-20')}
+              className={clsx(headerClass, 'w-[70px] text-right sm:w-20')}
             >
               {({ sortDirection }) => (
                 <SortHeader label="Length" sortDirection={sortDirection} alignRight />
@@ -121,7 +121,7 @@ export default function Table({ rows, selectedId, onSelectRow, previewEnabled }:
               <Row
                 id={item.id}
                 className={clsx(
-                  'table w-full table-fixed cursor-pointer text-gray-200 outline-none',
+                  'table w-full table-fixed cursor-pointer text-gray-200 outline-none max-sm:h-11',
                   'hover:bg-white/5 data-[focus-visible]:bg-white/5',
                   item.id === selectedId && 'bg-[var(--wash)] shadow-[inset_2px_0_0_#8b5cf6]',
                 )}
@@ -142,11 +142,16 @@ export default function Table({ rows, selectedId, onSelectRow, previewEnabled }:
                 <Cell className="hidden w-40 truncate border-b border-white/5 px-2 py-1.5 text-gray-400 lg:table-cell">
                   {showProgress ? <Progress item={item} /> : item.composer}
                 </Cell>
-                <Cell className="w-24 border-b border-white/5 px-2 py-1.5 text-gray-400 sm:w-32 sm:px-2">
-                  <LevelLabel level={item.level} />
+                <Cell className="w-16 border-b border-white/5 px-2 py-1.5 text-gray-400 sm:w-32 sm:px-2">
+                  <span className="hidden sm:inline">
+                    <LevelLabel level={item.level} />
+                  </span>
+                  <span className="sm:hidden" aria-label={item.level}>
+                    <LevelBars level={item.level} />
+                  </span>
                 </Cell>
 
-                <Cell className="w-16 border-b border-white/5 px-2 py-1.5 text-right text-gray-400 sm:w-20 sm:px-2">
+                <Cell className="w-[70px] border-b border-white/5 px-2 py-1.5 text-right text-gray-400 sm:w-20 sm:px-2">
                   {formatTime(Number(item.duration))}
                 </Cell>
               </Row>
@@ -201,8 +206,8 @@ function SortHeader({
       <span className="truncate">{label}</span>
       <ChevronDown
         className={clsx(
-          'h-3.5 w-3.5 shrink-0',
-          !sortDirection && 'invisible',
+          'hidden h-3.5 w-3.5 shrink-0 sm:block',
+          !sortDirection && 'hidden sm:invisible',
           sortDirection === 'descending' && 'rotate-180',
         )}
       />

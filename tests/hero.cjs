@@ -1,0 +1,61 @@
+const assert = require('node:assert/strict')
+module.exports = async function hero(browser, url) {
+  const p = await browser.newPage({ viewport: { width: 1360, height: 840 } })
+  await p.route('**/*', (r) => (r.request().url().startsWith(url) ? r.continue() : r.abort()))
+  p.setDefaultTimeout(7000)
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  const button = (name) => p.getByRole('button', { name, exact: true })
+  await p.goto(url + '/play?source=builtin&id=swan-lake.mid')
+  await button('Sheet hero').click()
+  const canvas = p.locator('[aria-label="Sheet Hero"] canvas')
+  await canvas.waitFor()
+  await p.evaluate(() => document.fonts.ready)
+  await p.waitForTimeout(300)
+  await p.screenshot({ path: 'build/hero.png' })
+  const pixels = async () =>
+    canvas.evaluate((el) => {
+      const data = el.getContext('2d').getImageData(0, 0, el.width, el.height).data
+      let colored = 0,
+        ink = 0
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 1] > 165 && data[i + 1] - data[i] > 90) colored++
+        if (data[i + 1] < 50 && data[i + 3] === 255) ink++
+      }
+      return { colored, ink }
+    })
+  const before = await pixels()
+  assert(before.ink > 1000)
+  const setting = async (name) => {
+    await button('Sheet hero options').click()
+    const control = p.getByRole('switch', { name, exact: true })
+    await control.press('Space')
+    assert(await control.isChecked())
+    await p.keyboard.press('Escape')
+    await p.waitForTimeout(220)
+  }
+  await setting('Colored notes')
+  const after = await pixels()
+  assert(after.colored > before.colored + 30, 'Colored notes need visible pitch colors')
+  await p.screenshot({ path: 'build/hero-colors.png' })
+  await setting('Piano roll below')
+  await p.locator('[aria-label="Piano roll"] canvas').waitFor()
+  await p.reload()
+  await canvas.waitFor()
+  await p.locator('[aria-label="Piano roll"] canvas').waitFor()
+  await p.waitForTimeout(250)
+  assert((await pixels()).colored > before.colored)
+  await p.screenshot({ path: 'build/hero-split.png' })
+  await button('Countdown').click()
+  const still = await canvas.evaluate((el) => el.toDataURL())
+  await button('Play').click()
+  await p.waitForTimeout(680)
+  await button('Pause').click()
+  assert.notEqual((await canvas.evaluate((el) => el.toDataURL())) === still, true)
+  await p.setViewportSize({ width: 390, height: 830 })
+  await p.waitForTimeout(300)
+  await p.screenshot({ path: 'build/mobile-hero.png' })
+  assert.deepEqual(errors, [])
+  await p.close()
+  console.log('Sheet Hero ink, pitch colors, split view, persisted preferences and playback OK')
+}

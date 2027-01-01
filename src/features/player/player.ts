@@ -753,6 +753,18 @@ export class Player {
     return { total: numerator, intervalMs: Math.max(1, beatSeconds * 1000) }
   }
 
+  private countdownStart = 0
+  private countdownDuration = 0
+  // Visual count-in in quarter notes. Audio and seeking stay on the original song clock.
+  visualCountdown(time: number) {
+    if (this.isPlaying() || !this.shouldCountdown(time)) return 0
+    const { numerator, denominator } = this.getTimeSignatureForTime(time)
+    const fraction = this.isCountingDown()
+      ? Math.max(0, 1 - (performance.now() - this.countdownStart) / this.countdownDuration)
+      : 1
+    return (fraction * numerator * 4) / denominator
+  }
+
   startCountdown_() {
     this.clearCountdown_()
     this.store.set(this.state, 'CountingDown')
@@ -761,6 +773,8 @@ export class Player {
       this.startPlayback_()
       return
     }
+    this.countdownStart = performance.now()
+    this.countdownDuration = total * intervalMs
     this.store.set(this.countdownTotal, total)
     this.store.set(this.countdownRemaining, total)
     const volume = Math.max(0, this.store.get(this.metronomeVolume))

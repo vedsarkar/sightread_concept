@@ -38,7 +38,7 @@ const colors = {
 function getActiveNotes(state: State, inViewNotes: SongNote[]): Map<number, string> {
   const activeNotes = new Map<number, string>()
   for (let midiNote of midiState.getPressedNotes().keys()) {
-    activeNotes.set(midiNote, 'grey')
+    activeNotes.set(midiNote, state.noteColor ?? 'grey')
   }
   for (let note of inViewNotes) {
     if (isPlayingNote(state, note)) {
@@ -95,8 +95,17 @@ function deriveState(state: GivenState): State {
     }
   }
 
-  const { startNote, endNote } = getSongRange({ notes }, minNotes, state.transpose)
-  const pianoMeasurements = getPianoRollMeasurements(state.windowWidth, { startNote, endNote })
+  const { startNote, endNote } =
+    state.keyboardRange ?? getSongRange({ notes }, minNotes, state.transpose)
+  const pianoMeasurements = getPianoRollMeasurements(state.windowWidth, {
+    startNote,
+    endNote,
+    maxHeight: state.keyboardRange
+      ? Math.min(134, state.height * 0.42)
+      : state.constrictView
+        ? state.height * 0.31
+        : undefined,
+  })
   const { whiteHeight } = pianoMeasurements
   const pianoTopY = state.height - whiteHeight - 5
   const pianoHeight = whiteHeight + 5
@@ -105,7 +114,7 @@ function deriveState(state: GivenState): State {
 
   lastState = {
     ...state,
-    pianoMeasurements: getPianoRollMeasurements(state.windowWidth, { startNote, endNote }),
+    pianoMeasurements,
     viewport: getViewport(state),
     pianoTopY,
     greyBarHeight,
@@ -123,7 +132,21 @@ function getFallingNoteItemsInView<T>(state: State): CanvasItem[] {
 }
 
 export function renderFallingVis(givenState: GivenState): void {
-  const state: State = deriveState(givenState)
+  const roll = givenState.constrictView && givenState.player.getSong()
+  const count = roll ? givenState.player.visualCountdown(givenState.time) : 0
+  const lead = count
+    ? (count * 60) /
+      (givenState.player.getBpmForTime(givenState.time) / givenState.player.getBpmModifierValue())
+    : 0
+  const state: State = deriveState(
+    roll
+      ? {
+          ...givenState,
+          time: givenState.time - lead,
+          pps: Math.min(givenState.pps, givenState.height * 0.29),
+        }
+      : givenState,
+  )
   state.ctx.fillStyle = document.documentElement.dataset.theme === 'dark' ? '#100f0f' : '#fffcf0'
   state.ctx.fillRect(0, 0, state.windowWidth, state.height)
 
@@ -166,6 +189,7 @@ export function renderFallingVis(givenState: GivenState): void {
 }
 
 function getNoteColor(state: State, note: SongNote): string {
+  if (state.noteColor) return state.noteColor
   const hand = state.hands[note.track]?.hand ?? 'both'
   const keyType = isBlack(getTransposedMidi(state, note)) ? 'black' : 'white'
 

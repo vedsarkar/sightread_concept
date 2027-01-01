@@ -9,25 +9,25 @@ export default function Home() {
   return (
     <div className="site-surface min-h-screen bg-[var(--paper)] text-zinc-100">
       <AppBar />
-      <main className="mx-auto max-w-[1440px] overflow-hidden px-5 py-12 md:px-[5.35vw] lg:py-16">
+      <main className="mx-auto max-w-[1440px] overflow-hidden px-5 py-9 md:px-[5.35vw] md:py-12 lg:py-16">
         <div className="grid items-center gap-10 lg:-mr-[4vw] lg:grid-cols-[44%_minmax(0,1fr)]">
-          <section>
+          <section className="max-md:mx-auto max-md:text-center">
             <Link
               to="/updates/becoming-an-app"
-              className="mb-5 flex items-center gap-2 font-serif text-lg italic opacity-70"
+              className="mb-5 block items-center gap-2 font-serif text-lg italic opacity-70 md:flex"
             >
-              <Bell size={15} />
+              <Bell className="mr-1 inline" size={15} />
               Big things coming soon.{' '}
               <span className="underline underline-offset-4">See announcement</span>
             </Link>
-            <h1 className="max-w-[450px] font-serif text-5xl leading-none font-black tracking-[-0.045em] text-balance lg:text-[52px]">
+            <h1 className="max-w-[450px] font-serif text-[clamp(30px,10vw,42px)] leading-none font-black tracking-[-0.045em] text-balance md:text-5xl lg:text-[52px]">
               Practice piano with sheet music.
             </h1>
             <p className="mt-6 max-w-md text-base leading-relaxed text-zinc-300">
               Follow real notation at your own pace. Slow the tempo, loop a passage, practice hands
               individually, then put them back together.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-6">
+            <div className="mt-8 flex flex-wrap items-center gap-6 max-md:justify-center">
               <Link
                 className="primary-action inline-flex items-center gap-3 rounded-md px-6 py-3 font-semibold"
                 to="/library"

@@ -3,7 +3,7 @@ import { gmInstruments, InstrumentName } from '@/features/synth'
 import { Hand, Song, SongConfig, SongMeasure, SongNote, Track, TrackSetting } from '@/types'
 import { clamp, mapValues } from '@/utils'
 import { parserInferHands } from '../parsers'
-import { isBlack, transposeMidi } from '../theory'
+import { inferKey, isBlack, transposeMidi } from '../theory'
 import { GivenState } from './canvas-renderer'
 
 // TODO: Precompute and cache optimal font sizes and widths for the small, fixed set of note‐label strings (e.g. “A”–“G” or “Do”–“Ti”) outside of the per‐note render loop.
@@ -90,6 +90,7 @@ export function getDefaultSongSettings(song?: Song): SongConfig {
     return songConfig
   }
 
+  if (!song.keySignature) songConfig.keySignature = inferKey(song.notes)
   const { left, right } = inferHands(song)
   const tracks: { [id: number]: TrackSetting } = mapValues(song.tracks, (track, trackId) => {
     const id = parseInt(trackId)

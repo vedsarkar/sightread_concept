@@ -1,10 +1,12 @@
-import { Tooltip } from '@/components'
-import { ArrowLeft, BarChart2, KeyboardMusic, Settings } from '@/icons'
+import { Popover, Tooltip } from '@/components'
+import { useWindowWidth } from '@/hooks'
+import { ArrowLeft } from '@/icons'
 import { Song, SongConfig } from '@/types'
 import clsx from 'clsx'
-import { Maximize } from 'lucide-react'
+import { Cable, ChevronDown, Ellipsis, SlidersHorizontal, Target } from 'lucide-react'
 import React, { MouseEvent, PropsWithChildren } from 'react'
-import { Button, TooltipTrigger } from 'react-aria-components'
+import { Button, Dialog, DialogTrigger, TooltipTrigger } from 'react-aria-components'
+import { ControlSwitch } from './ControlSwitch'
 import ViewSwitcher from './ViewSwitcher'
 
 export async function toggleFullscreen() {
@@ -18,8 +20,12 @@ type TopBarProps = {
   title?: string
   subtitle?: string
   onClickBack: () => void
-  onClickMidi: (e: MouseEvent<any>) => void
-  onClickStats: (e: MouseEvent<any>) => void
+  onClickMidi: () => void
+  onClickStats: () => void
+  announce: boolean
+  runs: boolean
+  onBar: () => void
+  onRun: () => void
   statsVisible: boolean
   isSettingsOpen: boolean
   onToggleSettings: () => void
@@ -37,14 +43,19 @@ export default function TopBar({
   onClickMidi,
   statsVisible,
   onClickStats,
+  announce,
+  runs,
+  onBar,
+  onRun,
   isSettingsOpen,
   onToggleSettings,
   config,
   song,
   onChangeConfig,
 }: TopBarProps) {
+  const compact = useWindowWidth() < 1024
   return (
-    <div className="site-surface relative z-10 h-24 w-screen border-b border-[var(--rule)] bg-[var(--paper)] px-4 lg:h-14">
+    <div className="site-surface relative z-20 h-14 w-screen border-b border-[var(--rule)] bg-[var(--paper)] px-4 lg:h-14">
       <div className="flex h-14 items-center justify-between">
         <div className="flex items-center gap-3">
           <ButtonWithTooltip tooltip="Back" onClick={onClickBack}>
@@ -53,7 +64,7 @@ export default function TopBar({
           <div className="flex flex-col">
             {title && (
               <span
-                className="hidden max-w-[170px] truncate text-sm font-semibold text-white md:block"
+                className="hidden max-w-[170px] truncate text-sm font-semibold text-white lg:block"
                 title={title}
               >
                 {title}
@@ -66,40 +77,95 @@ export default function TopBar({
             )}
           </div>
         </div>
-        <div className="absolute top-14 left-1/2 -translate-x-1/2 lg:top-1/2 lg:-translate-y-1/2">
-          <ViewSwitcher config={config} song={song} onChange={onChangeConfig} />
-        </div>
-        <div className="flex items-center gap-3 md:gap-5">
-          <Button
-            aria-pressed={practice}
-            onPress={onPractice}
-            className="rounded-lg bg-white/10 px-3 py-1.5 text-sm text-white aria-pressed:bg-violet-600"
-          >
-            Practice
-          </Button>
+        <div className="flex items-center gap-4">
+          <div className="lg:absolute lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2">
+            <ViewSwitcher config={config} song={song} onChange={onChangeConfig} />
+          </div>
+          <div className="flex items-center rounded-md lg:bg-[var(--wash)]">
+            {!compact && (
+              <Button
+                aria-pressed={practice}
+                onPress={onPractice}
+                className="flex items-center gap-2 rounded-md px-3 py-2 text-xs font-semibold aria-pressed:text-violet-400"
+              >
+                <Target size={16} />
+                Practice
+              </Button>
+            )}
+            <DialogTrigger>
+              <Button aria-label={compact ? 'Practice' : 'Practice options'} className="lg:p-2">
+                {compact ? (
+                  <Target size={20} className={practice ? 'text-violet-400' : ''} />
+                ) : (
+                  <ChevronDown size={14} />
+                )}
+              </Button>
+              <Popover
+                placement="bottom end"
+                className="site-surface rounded-xl border p-3 shadow-lg"
+              >
+                <Dialog aria-label="Practice options" className="grid w-56 gap-3 outline-none">
+                  {compact ? (
+                    <ControlSwitch label="Practice" checked={practice} toggle={onPractice} />
+                  ) : (
+                    <strong className="text-xs uppercase">Practice options</strong>
+                  )}
+                  <ControlSwitch
+                    label="Show floating stats"
+                    checked={statsVisible}
+                    toggle={onClickStats}
+                    disabled={compact && !practice}
+                  />
+                  <ControlSwitch
+                    label="Toast after each bar"
+                    checked={announce}
+                    toggle={onBar}
+                    disabled={!practice}
+                  />
+                  <ControlSwitch
+                    label="Toast after each run"
+                    checked={runs}
+                    toggle={onRun}
+                    disabled={!practice}
+                  />
+                </Dialog>
+              </Popover>
+            </DialogTrigger>
+          </div>
           <ButtonWithTooltip
-            tooltip={statsVisible ? 'Hide Stats' : 'Show Stats'}
-            isActive={statsVisible}
-            onClick={onClickStats}
-          >
-            <BarChart2 size={20} />
-          </ButtonWithTooltip>
-          <ButtonWithTooltip tooltip="Choose a MIDI device" onClick={onClickMidi}>
-            <KeyboardMusic size={24} />
-          </ButtonWithTooltip>
-          <ButtonWithTooltip
-            tooltip="Full screen (F)"
-            onPress={() => void toggleFullscreen().catch(console.warn)}
-          >
-            <Maximize size={20} />
-          </ButtonWithTooltip>
-          <ButtonWithTooltip
-            tooltip="Settings"
+            tooltip="Song settings"
             isActive={isSettingsOpen}
             onClick={onToggleSettings}
           >
-            <Settings size={24} />
+            <SlidersHorizontal size={20} />
           </ButtonWithTooltip>
+          {compact ? (
+            <DialogTrigger>
+              <Button aria-label="More">
+                <Ellipsis size={20} />
+              </Button>
+              <Popover className="site-surface rounded-xl border p-3 shadow-lg">
+                <Dialog aria-label="More" className="outline-none">
+                  {({ close }) => (
+                    <Button
+                      className="flex items-center gap-3 text-sm"
+                      onPress={() => {
+                        close()
+                        onClickMidi()
+                      }}
+                    >
+                      <Cable size={18} />
+                      MIDI devices
+                    </Button>
+                  )}
+                </Dialog>
+              </Popover>
+            </DialogTrigger>
+          ) : (
+            <ButtonWithTooltip tooltip="MIDI devices" onPress={onClickMidi}>
+              <Cable size={21} />
+            </ButtonWithTooltip>
+          )}
         </div>
       </div>
     </div>

@@ -34,7 +34,7 @@ function getBlackKeyXOffset(midiNote: number) {
 
 export function getPianoRollMeasurements(
   width: number,
-  opts?: { startNote?: number; endNote?: number },
+  opts?: { startNote?: number; endNote?: number; maxHeight?: number },
 ): PianoRollMeasurements {
   const startNote = opts?.startNote ?? 21
   const endNote = opts?.endNote ?? 108
@@ -46,7 +46,7 @@ export function getPianoRollMeasurements(
   }
 
   const whiteWidth = width / whiteKeysCount
-  const whiteHeight = Math.floor(Math.min(5 * whiteWidth, 250)) // max-height: 250
+  const whiteHeight = Math.floor(Math.min(5 * whiteWidth, opts?.maxHeight ?? 250)) // max-height: 250
   const blackWidth = whiteWidth / 2
   const blackHeight = Math.floor(whiteHeight * (2 / 3))
   const whiteNoteSeparation = whiteWidth / 20

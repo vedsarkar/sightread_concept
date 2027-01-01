@@ -49,7 +49,7 @@ export function FeaturedSongsPreview({
   return (
     <div
       className={clsx(
-        'flex h-[400px] flex-col overflow-hidden rounded-2xl border border-[var(--line)] shadow-xl lg:h-[440px]',
+        'flex h-[350px] flex-col overflow-hidden rounded-2xl border border-[var(--line)] shadow-xl md:h-[400px] lg:h-[440px]',
         className,
       )}
       style={{ marginTop }}
@@ -57,7 +57,7 @@ export function FeaturedSongsPreview({
       <div className="flex flex-wrap items-center justify-between gap-2 bg-[var(--wash)] px-3 py-2 text-xs font-semibold">
         <select
           aria-label="Preview piece"
-          className="max-w-full bg-transparent"
+          className="min-w-0 flex-1 bg-transparent"
           value={currentSong}
           onChange={(e) => setCurrentSong(e.target.value)}
         >
@@ -65,7 +65,19 @@ export function FeaturedSongsPreview({
           <option value="ode">Ode to Joy · Beethoven</option>
           <option value="canon">Canon in D · Pachelbel</option>
         </select>
-        <PreviewViews value={view} onChange={setView} />
+        <div className="hidden sm:block">
+          <PreviewViews value={view} onChange={setView} />
+        </div>
+        <select
+          aria-label="View"
+          className="rounded border border-white/10 p-1 sm:hidden"
+          value={view}
+          onChange={(e) => setView(e.target.value as VisualizationMode)}
+        >
+          <option value="score">Score</option>
+          <option value="sheet">Sheet hero</option>
+          <option value="falling-notes">Piano roll</option>
+        </select>
       </div>
       <div className="relative min-h-0 flex-1 overflow-hidden">
         <SongPreview songId={songId} source={source} view={view} hand={hand} />
@@ -79,10 +91,12 @@ export function FeaturedSongsPreview({
         >
           {playerState.playing ? <Pause size={18} /> : <Play size={18} />}
         </button>
-        <span className="hidden sm:block">{currentTime}</span>
+        <span>{currentTime}</span>
         <SongScrubBar height={6} className="min-w-8 flex-1" trackClassName="bg-[var(--line)]" />
         <span className="hidden sm:block">{duration}</span>
-        <Hands value={hand} onChange={setHand} />
+        <div className="hidden sm:block">
+          <Hands value={hand} onChange={setHand} />
+        </div>
         <button
           aria-label={volume ? 'Mute' : 'Unmute'}
           onClick={() => player.setVolume(volume ? 0 : initial.current || 1)}

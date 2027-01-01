@@ -556,18 +556,24 @@ export function SettingRow({ icon, title, subtitle, titleClassName, children }: 
 }
 
 type SidebarSwitchProps = {
+  label?: string
   isSelected: boolean
   onChange: (value: boolean) => void
   size?: 'sm' | 'md'
 }
 
-export function SidebarSwitch({ isSelected, onChange, size = 'md' }: SidebarSwitchProps) {
+export function SidebarSwitch({ label, isSelected, onChange, size = 'md' }: SidebarSwitchProps) {
   const trackClass = size === 'sm' ? 'h-5 w-9' : 'h-6 w-11'
   const thumbClass = size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'
   const translateClass = size === 'sm' ? 'translate-x-4' : 'translate-x-5'
 
   return (
-    <AriaSwitch isSelected={isSelected} onChange={onChange} className="group inline-flex">
+    <AriaSwitch
+      aria-label={label}
+      isSelected={isSelected}
+      onChange={onChange}
+      className="group inline-flex"
+    >
       {({ isSelected }) => (
         <div
           className={clsx(

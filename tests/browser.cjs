@@ -22,6 +22,8 @@ async function run() {
       if (/engraving failed|Error:/.test(m.text())) console.log(m.text().slice(0, 250))
     })
   })
+  await require('./hero.cjs')(b, url)
+  await require('./mobile.cjs')(context, url)
   const p = await context.newPage()
   await p.goto(url + '/')
   await p.locator('.vf-stavenote').first().waitFor()

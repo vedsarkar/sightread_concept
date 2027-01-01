@@ -112,6 +112,7 @@ export type SongConfig = {
   visualization: VisualizationMode
   noteLabels: NOTE_LABELS
   coloredNotes: boolean
+  pianoRollBelow?: boolean
   skipMissedNotes: boolean
   keySignature?: KEY_SIGNATURE
   tracks: {

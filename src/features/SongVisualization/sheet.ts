@@ -1,376 +1,394 @@
-import {
-  drawCurlyBrace,
-  drawFClef,
-  drawGClef,
-  drawKeySignature,
-  drawPlayNotesLine,
-  drawStaffConnectingLine,
-  drawStaffLines,
-  drawTimeSignature,
-  STAFF_SPACE,
-} from '@/features/drawing'
-import { Clef, SongMeasure, SongNote } from '@/types'
-import { pickHex } from '@/utils'
-import {
-  drawLedgerLines,
-  drawMusicNote,
-  drawSymbol,
-  getNoteY,
-  PLAY_NOTES_WIDTH,
-} from '../drawing/sheet'
-import midiState from '../midi'
-import { isHitNote, isMissedNote } from '../player'
+import { getNoteY } from '@/features/drawing/sheet'
+import midiState from '@/features/midi'
+import { isHitNote, isMissedNote } from '@/features/player'
 import {
   getFixedDoNoteFromKey,
   getKey,
   getKeyDetails,
-  getNote,
   glyphs,
   transposeMidi,
-} from '../theory'
-import { GivenState } from './canvas-renderer'
-import { CanvasItem, getItemsInView, Viewport } from './utils'
+} from '@/features/theory'
+import type { Clef } from '@/types'
+import type { GivenState } from './canvas-renderer'
+import type { Attack, HeroScore, Side } from './heroRhythm'
 
-const TEXT_FONT = 'Arial'
-const STAFF_START_X = 100
-const STAFF_FIVE_LINES_HEIGHT = 80
-const PLAY_NOTES_LINE_OFFSET = STAFF_SPACE // offset above and below the staff lines
-
-function getViewport(state: Readonly<GivenState>): Viewport {
-  return {
-    start: state.time * state.pps,
-    end: state.time * state.pps + (state.windowWidth - STAFF_START_X),
-  }
+const pitchColors: Record<string, string> = {
+  A: '#6366f1',
+  B: '#a855f7',
+  C: '#fb7185',
+  D: '#fb923c',
+  E: '#facc15',
+  F: '#4ade80',
+  G: '#38bdf8',
 }
+const handColor = { right: '#2878ba', left: '#d1642e' }
+const space = 17
+const half = space / 2
+const musicFont = '68px Leland'
+const dotted = new Set([3, 1.5, 0.75, 0.375, 0.1875])
+const headWidth = 22
 
-type State = GivenState & {
-  viewport: Viewport
+// Use the same music font for heads, flags, accidentals, rests and the fixed clefs.
+function glyph(ctx: CanvasRenderingContext2D, symbol: string, x: number, y: number, color: string) {
+  ctx.font = musicFont
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillStyle = color
+  ctx.fillText(symbol, x, y)
 }
-
-function deriveState(state: GivenState) {
-  return { ...state, viewport: getViewport(state) }
-}
-
-// Optimization ideas:
-// - can use offdom canvas (not OffscreenCanvas API) for background since its repainting over and over.
-// - can also treat it all as one giant image that gets partially drawn each frame.
-export function renderSheetVis(givenState: GivenState): void {
-  const state = deriveState(givenState)
-  state.ctx.clearRect(0, 0, state.windowWidth, state.height)
-  drawStaticsUnderlay(state)
-  const items = getSheetItemsInView(state)
-  for (const item of items) {
-    if (item.type === 'measure') {
-      continue
-    }
-    renderLedgerLines(state, item)
-  }
-  for (const item of items) {
-    if (item.type === 'measure') {
-      continue
-    }
-    renderSheetNote(state, item)
-  }
-  drawStaticsOverlay(state)
-  renderMidiPressedKeys(state, items)
-}
-
-function getSheetItemsInView(state: State): CanvasItem[] {
-  const startPred = (item: CanvasItem) => getItemStartEnd(state, item).end >= 0
-  const endPred = (item: CanvasItem) => getItemStartEnd(state, item).start > state.windowWidth
-  return getItemsInView(state, startPred, endPred)
-}
-
-function drawStaticsOverlay(state: State) {
-  const { ctx, displayKeySignature } = state
-  const overlayEnd = getPlayNotesLineX(state) - STAFF_SPACE * 2
-  ctx.clearRect(0, 0, overlayEnd, state.height)
-  ctx.fillStyle = 'black'
-  ctx.strokeStyle = 'black'
-
-  const curlyBraceSize = STAFF_FIVE_LINES_HEIGHT * 2 + 100
-  const curlyBraceY = state.height / 2 + curlyBraceSize / 2
-  drawCurlyBrace(state.ctx, STAFF_START_X - 25, curlyBraceY, curlyBraceSize)
-
-  const staffHeight = STAFF_FIVE_LINES_HEIGHT
-  const trebleTopY = getTrebleStaffTopY(state)
-  const bassTopY = getBassStaffTopY(state)
-  drawStaffLines(state.ctx, STAFF_START_X, trebleTopY, overlayEnd)
-  drawStaffLines(state.ctx, STAFF_START_X, bassTopY, overlayEnd)
-  drawStaffConnectingLine(state.ctx, STAFF_START_X, trebleTopY - 1, bassTopY + staffHeight + 1)
-
-  const playLineTop = trebleTopY - PLAY_NOTES_LINE_OFFSET
-  const playLineBottom = bassTopY + staffHeight + PLAY_NOTES_LINE_OFFSET
-  drawPlayNotesLine(ctx, getPlayNotesLineX(state) - 2, playLineTop, playLineBottom)
-
-  drawGClef(ctx, getClefX(), trebleTopY)
-  drawFClef(ctx, getClefX(), bassTopY)
-  if (displayKeySignature) {
-    drawKeySignature(ctx, getKeySignatureX(), trebleTopY, displayKeySignature, 'treble')
-    drawKeySignature(ctx, getKeySignatureX(), bassTopY, displayKeySignature, 'bass')
-  }
-
-  if (state.timeSignature) {
-    const x = getTimeSignatureX(state)
-    drawTimeSignature(ctx, x, trebleTopY, state.timeSignature)
-    drawTimeSignature(ctx, x, bassTopY, state.timeSignature)
-  }
-}
-
-function drawStaticsUnderlay(state: State) {
-  const { ctx } = state
-  ctx.fillStyle = 'black'
-  ctx.strokeStyle = 'black'
-
-  const trebleTopY = getTrebleStaffTopY(state)
-  const bassTopY = getBassStaffTopY(state)
-  drawStaffLines(state.ctx, STAFF_START_X, trebleTopY, state.windowWidth)
-  drawStaffLines(state.ctx, STAFF_START_X, bassTopY, state.windowWidth)
-}
-
-function getTrebleStaffTopY(state: State) {
-  const staffHeight = STAFF_FIVE_LINES_HEIGHT
-  return state.height / 2 - 50 - staffHeight
-}
-
-function getBassStaffTopY(state: State) {
-  return state.height / 2 + 50
-}
-
-function getClefX() {
-  return STAFF_START_X + STAFF_SPACE
-}
-
-function getKeySignatureX() {
-  return getClefX() + 3 * STAFF_SPACE
-}
-
-function getTimeSignatureX(state: State) {
-  const fifths = state.displayKeySignature
-    ? getKeyDetails(state.displayKeySignature).notes.length
-    : 0
-  return getKeySignatureX() + fifths * STAFF_SPACE + STAFF_SPACE
-}
-
-function getPlayNotesLineX(state: State) {
-  return getTimeSignatureX(state) + STAFF_SPACE * 4
-}
-
-const colorMap = {
-  primary: '121,74,227',
-  hover: '185,154,244',
-  disabled: '100,100,100',
-  black: '0,0,0',
-}
-
-const coloredNotesMap: { [step: string]: string } = {
-  A: '99,102,241',
-  B: '168,85,247',
-  C: '251,113,133',
-  D: '251,146,60',
-  E: '250,204,21',
-  F: '74,222,128',
-  G: '56,189,248',
-}
-
-function getGameColorPrefix(
-  state: State,
-  note: SongNote,
-  canvasX: number,
-  coloredNotes: boolean,
-  step: string,
+function stroke(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  toX: number,
+  toY: number,
+  color: string,
+  width = 1.5,
 ) {
-  const playNotesLineX = getPlayNotesLineX(state)
-  const isPlayingNote = canvasX <= playNotesLineX
-
-  if (
-    isHitNote(state.player, note) &&
-    midiState.getPressedNotes().has(getTransposedMidi(state, note))
-  ) {
-    return coloredNotes ? getNoteColor(true, step) : colorMap.hover
-  } else if (isMissedNote(state.player, note)) {
-    return colorMap.disabled
-  } else if (isPlayingNote) {
-    return coloredNotes ? getNoteColor(true, step) : colorMap.primary
-  }
-  return coloredNotes ? getNoteColor(true, step) : colorMap.black
+  ctx.beginPath()
+  ctx.moveTo(x, y)
+  ctx.lineTo(toX, toY)
+  ctx.strokeStyle = color
+  ctx.lineWidth = width
+  ctx.stroke()
+}
+function dot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
+  ctx.fillStyle = color
+  ctx.beginPath()
+  ctx.arc(x, y, r, 0, Math.PI * 2)
+  ctx.fill()
+}
+function position(pitch: number, clef: Clef, key: GivenState['keySignature']) {
+  return (getNoteY(pitch, clef, 0, key) * space) / 20
 }
 
-function getLearnSongColorPrefix(
-  state: State,
-  note: SongNote,
-  canvasX: number,
-  coloredNotes: boolean,
-  step: string,
+function staff(
+  state: GivenState,
+  side: Side,
+  top: number,
+  score: HeroScore,
+  origin: number,
+  left: number,
+  right: number,
+  ink: string,
+  rule: string,
 ) {
-  const playNotesLineX = getPlayNotesLineX(state)
-  const isPlayingNote = canvasX <= playNotesLineX
-
-  if (isPlayingNote) {
-    return coloredNotes ? getNoteColor(true, step) : colorMap.primary
+  const { ctx, keySignature: key } = state
+  const clef = side === 'right' ? 'treble' : 'bass'
+  const tint = handColor[side]
+  const beatX = (beat: number) => origin + beat * score.spacing
+  const y = (midi: number) => top + position(midi, clef, key)
+  const keyInfo = getKeyDetails(key)
+  const pressed = midiState.getPressedNotes()
+  const pitch = (note: Attack['notes'][number]) => transposeMidi(note.midiNote, state.transpose)
+  const middle = top + 2 * space
+  const now = score.quarter(state.time)
+  const first = score.bars.findIndex((b) => beatX(b.end) >= left - 40)
+  if (first < 0) return
+  const ties = new Map<number, { x: number; y: number }>()
+  for (let index = first; index < score.bars.length; index++) {
+    const bar = score.bars[index]
+    if (beatX(bar.start) > right + 32) break
+    const accidentalState = new Map<number, string>()
+    for (const group of bar[side]) {
+      const heights = group.flatMap((a) => a.notes.map((n) => y(pitch(n))))
+      const highest = Math.min(...heights)
+      const lowest = Math.max(...heights)
+      const down = group[0].lowerVoice ?? middle - highest >= lowest - middle
+      const sign = down ? 1 : -1
+      const stemX = (a: Attack) => beatX(a.beat) - sign * 10
+      const beamed = group.length > 1
+      const edge = (a: Attack) =>
+        down
+          ? Math.max(...a.notes.map((n) => y(pitch(n))))
+          : Math.min(...a.notes.map((n) => y(pitch(n))))
+      const slope = beamed
+        ? Math.max(-16, Math.min(16, (edge(group[group.length - 1]) - edge(group[0])) * 0.4))
+        : 0
+      const delta = (i: number) => (slope * i) / Math.max(1, group.length - 1)
+      const beamY = heights.length
+        ? sign * (beamed ? 48 : 58) +
+          sign * Math.max(...group.map((a, i) => sign * (edge(a) - delta(i))))
+        : 0
+      for (const [i, a] of group.entries()) {
+        const x = beatX(a.beat)
+        const held =
+          !state.player.visualCountdown(state.time) &&
+          a.beat <= now + 0.003 &&
+          now < a.beat + a.length
+        const base = held || a.beat < now ? tint : ink
+        const dottedValue = dotted.has(a.length)
+        const duration = dottedValue ? a.length / 1.5 : a.length
+        if (!a.notes.length) {
+          const rest =
+            duration >= 4
+              ? '\uE4E3'
+              : duration >= 2
+                ? '\uE4E4'
+                : duration >= 1
+                  ? '\uE4E5'
+                  : duration >= 0.5
+                    ? '\uE4E6'
+                    : duration >= 0.25
+                      ? '\uE4E7'
+                      : '\uE4E8'
+          glyph(ctx, rest, x - 10, duration >= 4 ? top + space : middle, rule)
+          if (dottedValue) dot(ctx, x + 14, middle - half, 3, rule)
+          continue
+        }
+        const ys = a.notes.map((n) => y(pitch(n)))
+        const stemTop = beamY + delta(i)
+        if (duration < 4) {
+          stroke(
+            ctx,
+            stemX(a),
+            down ? Math.min(...ys) + 2 : Math.max(...ys) - 2,
+            stemX(a),
+            stemTop,
+            base,
+            2,
+          )
+          if (duration < 1 && !beamed) {
+            const code =
+              0xe240 + (duration <= 0.125 ? 4 : duration <= 0.25 ? 2 : 0) + (down ? 1 : 0)
+            glyph(ctx, String.fromCharCode(code), stemX(a) - 1, stemTop, base)
+          }
+        }
+        if (beamed && i > 0) {
+          const previous = group[i - 1]
+          stroke(ctx, stemX(previous) - 1, beamY + delta(i - 1), stemX(a) + 1, stemTop, base, 8)
+          for (const [limit, offset] of [
+            [0.375, 13],
+            [0.1875, 26],
+          ]) {
+            const l = previous.length <= limit,
+              r = a.length <= limit
+            if (!l && !r) continue
+            const from = l ? 0 : 0.65,
+              to = r ? 1 : 0.35
+            const dx = stemX(a) - stemX(previous),
+              dy = delta(i) - delta(i - 1)
+            stroke(
+              ctx,
+              stemX(previous) + dx * from,
+              beamY + delta(i - 1) + dy * from - sign * offset,
+              stemX(previous) + dx * to,
+              beamY + delta(i - 1) + dy * to - sign * offset,
+              base,
+              7,
+            )
+          }
+        }
+        let previousY = -Infinity
+        let shifted = false
+        for (const note of [...a.notes].sort((a, b) => sign * (b.midiNote - a.midiNote))) {
+          const midi = pitch(note)
+          const name = getKey(midi, key)
+          const ny = y(midi)
+          shifted = !shifted && Math.abs(ny - previousY) < space
+          previousY = ny
+          const nx = x + (shifted ? -sign * headWidth : 0)
+          const row = Math.round((ny - top) / half)
+          const noteColor = state.coloredNotes
+            ? pitchColors[name[0]]
+            : state.game && isMissedNote(state.player, note)
+              ? rule
+              : base
+          for (let step = -2; step >= row; step -= 2)
+            stroke(ctx, nx - 16, top + half * step, nx + 16, top + half * step, ink)
+          for (let step = 10; step <= row; step += 2)
+            stroke(ctx, nx - 16, top + half * step, nx + 16, top + half * step, ink)
+          const expected = keyInfo.notes.some((step) => step === name[0])
+            ? keyInfo.type === 'flat'
+              ? 'b'
+              : '#'
+            : ''
+          const actual = name.endsWith('♮')
+            ? ''
+            : name.endsWith('♭')
+              ? 'b'
+              : name.endsWith('#')
+                ? '#'
+                : expected
+          if ((accidentalState.get(row) ?? expected) !== actual && !a.continuing) {
+            glyph(
+              ctx,
+              actual === '#'
+                ? glyphs.accidentalSharp
+                : actual === 'b'
+                  ? glyphs.accidentalFlat
+                  : glyphs.accidentalNatural,
+              nx - 32,
+              ny,
+              ink,
+            )
+          }
+          accidentalState.set(row, actual)
+          const end = beatX(a.beat + a.length) - 16
+          if (end > nx + 11) {
+            ctx.globalAlpha = held ? 1 : 0.55
+            stroke(ctx, nx + 10, ny, end, ny, tint, held ? 6 : 2.5)
+            ctx.globalAlpha = 1
+          }
+          const tie = ties.get(midi)
+          if (a.continuing && tie) {
+            ctx.beginPath()
+            ctx.moveTo(tie.x + 9, tie.y - sign * 9)
+            ctx.quadraticCurveTo((tie.x + nx) / 2, ny - sign * 35, nx - 9, ny - sign * 9)
+            ctx.strokeStyle = ink
+            ctx.lineWidth = 1.5
+            ctx.stroke()
+          }
+          ties.set(midi, { x: nx, y: ny })
+          if (
+            (held && now - a.beat < 0.4) ||
+            (isHitNote(state.player, note) && pressed.has(midi))
+          ) {
+            ctx.globalAlpha = 0.2
+            dot(ctx, nx, ny, 19, tint)
+            ctx.globalAlpha = 1
+            ctx.lineWidth = 2
+            ctx.strokeStyle = tint
+            ctx.stroke()
+          }
+          const hollow = duration >= 2 && state.noteLabels === 'none'
+          glyph(
+            ctx,
+            hollow ? (duration >= 4 ? '\uE0A2' : '\uE0A3') : glyphs.noteheadBlack,
+            nx - (duration >= 4 && hollow ? 14 : 11),
+            ny,
+            noteColor,
+          )
+          if (dottedValue) dot(ctx, nx + 18, ny - (row % 2 === 0 ? half : 0), 3.2, noteColor)
+          if (state.noteLabels !== 'none') {
+            ctx.fillStyle = state.coloredNotes
+              ? '#100f0f'
+              : noteColor === ink
+                ? ink === '#100f0f'
+                  ? '#fff'
+                  : '#100f0f'
+                : '#fff'
+            ctx.font = 'bold 11px system-ui'
+            ctx.textAlign = 'center'
+            ctx.fillText(
+              state.noteLabels === 'fixed-do' ? getFixedDoNoteFromKey(name[0]) : name[0],
+              nx,
+              ny + 4,
+              18,
+            )
+          }
+        }
+      }
+    }
   }
-
-  return getNoteColor(coloredNotes, step)
 }
 
-function renderLedgerLines(state: State, note: SongNote): void {
-  const { ctx, pps, keySignature } = state
-  const posX = getItemStartEnd(state, note).start
-  const staff = state.hands?.[note.track].hand === 'right' ? 'treble' : 'bass'
-  const staffTopY = staff === 'treble' ? getTrebleStaffTopY(state) : getBassStaffTopY(state)
-  const playNotesLineX = getPlayNotesLineX(state)
-  let canvasX = posX + playNotesLineX + PLAY_NOTES_WIDTH / 2
-  const transposed = getTransposedMidi(state, note)
-
-  const ledgerGradient = ctx.createLinearGradient(
-    playNotesLineX - STAFF_SPACE * 2,
-    0,
-    playNotesLineX,
-    0,
-  )
-  fadeColorToWhite('0,0,0', ledgerGradient)
-
-  ctx.fillStyle = ledgerGradient
-  ctx.strokeStyle = ledgerGradient
-
-  drawLedgerLines(
-    ctx,
-    canvasX - STAFF_SPACE,
-    STAFF_SPACE * 2,
-    staffTopY,
-    transposed,
-    staff,
-    state.keySignature,
-  )
-}
-
-function renderSheetNote(state: State, note: SongNote): void {
-  const { ctx, pps, keySignature } = state
+export function renderSheetVis(state: GivenState, score: HeroScore) {
+  const { ctx, height, windowWidth: width, player } = state
+  const dark = document.documentElement.dataset.theme === 'dark'
+  const paper = dark ? '#100f0f' : '#fffcf0',
+    ink = dark ? '#fffcf0' : '#100f0f',
+    rule = '#878580'
   ctx.save()
-  const length = Math.round(pps * note.duration)
-  const posX = getItemStartEnd(state, note).start
-  const color = sheetNoteColor(posX, length)
-  const staff = state.hands?.[note.track].hand === 'right' ? 'treble' : 'bass'
-  const staffTopY = staff === 'treble' ? getTrebleStaffTopY(state) : getBassStaffTopY(state)
-  const playNotesLineX = getPlayNotesLineX(state)
-  let canvasX = posX + playNotesLineX + PLAY_NOTES_WIDTH / 2
-  const transposed = getTransposedMidi(state, note)
-  let canvasY = getNoteY(transposed, staff, staffTopY, keySignature)
-
-  const key = getKey(transposed, state.keySignature)
-  const prefix = state.game
-    ? getGameColorPrefix(state, note, canvasX, state.coloredNotes, key[0])
-    : getLearnSongColorPrefix(state, note, canvasX, state.coloredNotes, key[0])
-
-  const trailLength = length - STAFF_SPACE
-  const trailHeight = 10
-  const noteGradient = ctx.createLinearGradient(
-    playNotesLineX - STAFF_SPACE * 2,
-    0,
-    playNotesLineX,
-    0,
-  )
-  fadeColorToWhite(prefix, noteGradient)
-
-  ctx.fillStyle = noteGradient
-  ctx.strokeStyle = noteGradient
-  ctx.fillRect(canvasX + STAFF_SPACE / 2, canvasY - trailHeight / 2, trailLength, trailHeight)
-  ctx.globalCompositeOperation = 'source-over'
-
-  // Return after drawing the tail for the notes that have already crossed.
-  if (canvasX < playNotesLineX - STAFF_SPACE * 2) {
+  ctx.fillStyle = paper
+  ctx.fillRect(0, 0, width, height)
+  if (!height || !width || !score.bars.length) {
     ctx.restore()
     return
   }
-
-  drawMusicNote(ctx, canvasX, canvasY, noteGradient)
-  const accidental = key.length == 2 && key[1]
-  if (accidental) {
-    const symbol = accidental === '#' ? glyphs.accidentalSharp : glyphs.accidentalFlat
-    const symbolX = canvasX - (STAFF_SPACE + 8)
-    drawSymbol(ctx, symbol, symbolX, canvasY, STAFF_FIVE_LINES_HEIGHT * 0.8, noteGradient)
+  const both = score.sides.length === 2
+  const scale = Math.min(1, height / (both ? 405 : 240), width / 360)
+  ctx.scale(scale, scale)
+  const w = width / scale,
+    h = height / scale
+  const key = getKeyDetails(state.keySignature)
+  const meter = state.timeSignature ?? { numerator: 4, denominator: 4 }
+  const timeX = 79 + key.notes.length * space
+  const clip = timeX + 38
+  const cursor = Math.max(clip + 17, Math.min(314, w * 0.23))
+  const gap = both ? (meter.numerator === 3 ? 196 : 161) : 0
+  const start = h * 0.5 - gap / 2 - 34 - (both ? (gap - 140) / 1.6 : 25)
+  const bottom = start + gap + 68
+  const remaining = player.visualCountdown(state.time)
+  const countWidth = Math.min(
+    remaining * score.spacing,
+    ((w - cursor) * 0.56 * remaining) / ((meter.numerator * 4) / meter.denominator),
+  )
+  const origin = cursor + countWidth - score.quarter(state.time) * score.spacing
+  const startX = 17
+  const line = dark ? '#575653' : '#cecdc3'
+  for (const [i, side] of score.sides.entries()) {
+    const top = start + gap * i
+    for (let n = 0; n < 5; n++) stroke(ctx, startX, top + n * space, w, top + n * space, line, 2)
+    glyph(
+      ctx,
+      side === 'right' ? glyphs.gClef : glyphs.fClef,
+      23,
+      top + (side === 'right' ? 3 : 1) * space,
+      ink,
+    )
+    const rows = key.type === 'sharp' ? [0, 3, -1, 2, 5, 1, 4] : [4, 1, 5, 2, 6, 3, 7]
+    key.notes.forEach((_, j) =>
+      glyph(
+        ctx,
+        key.type === 'sharp' ? glyphs.accidentalSharp : glyphs.accidentalFlat,
+        74 + j * space,
+        top + (rows[j] + (side === 'left' ? 2 : 0)) * half,
+        ink,
+      ),
+    )
+    for (const [j, value] of [meter.numerator, meter.denominator].entries()) {
+      const text = String(value)
+        .split('')
+        .map((n) => String.fromCharCode(0xe080 + Number(n)))
+        .join('')
+      glyph(ctx, text, timeX + 7, top + (1 + 2 * j) * space, ink)
+    }
   }
-  if (state.noteLabels !== 'none') {
-    ctx.font = `9px ${TEXT_FONT}`
-    ctx.fillStyle = 'white'
-    const step = key[0]
-    const noteText = state.noteLabels === 'alphabetical' ? step : getFixedDoNoteFromKey(step)
-    const xOffset = state.noteLabels === 'alphabetical' ? 0 : 3
-    ctx.fillText(noteText, canvasX - xOffset, canvasY + 3)
+  stroke(ctx, startX, start, startX, bottom, ink)
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(clip, 0, w - clip, h)
+  ctx.clip()
+  for (const bar of score.bars) {
+    const x = origin + bar.end * score.spacing - 18
+    if (x < clip) continue
+    if (origin + bar.start * score.spacing > w) break
+    stroke(ctx, x, start, x, bottom, rule)
+    const divisions = Math.round(bar.end - bar.start)
+    for (let i = 1; i < divisions; i++) {
+      const bx = origin + (bar.start + i) * score.spacing
+      if (bx > clip) stroke(ctx, bx, start, bx, bottom, line, 1)
+    }
+  }
+  for (const [index, side] of score.sides.entries())
+    staff(state, side, start + gap * index, score, origin, clip, w, ink, rule)
+  const fade = ctx.createLinearGradient(clip, 0, clip + 28, 0)
+  fade.addColorStop(0, paper)
+  fade.addColorStop(1, paper + '00')
+  ctx.fillStyle = fade
+  ctx.fillRect(clip, 0, 28, h)
+  ctx.restore()
+  stroke(ctx, cursor, start - 20, cursor, bottom + 20, ink, 1.2)
+  for (const [y, d] of [
+    [start - 17, -1],
+    [bottom + 17, 1],
+  ]) {
+    ctx.fillStyle = ink
+    ctx.beginPath()
+    ctx.moveTo(cursor, y)
+    ctx.lineTo(cursor - 8, y + 14 * d)
+    ctx.lineTo(cursor + 8, y + 14 * d)
+    ctx.fill()
+  }
+  // Show live MIDI input even before a matching attack reaches the cursor.
+  for (const midi of midiState.getPressedNotes().keys()) {
+    const side = both ? (midi < 60 ? 'left' : 'right') : score.sides[0]
+    const clef = side === 'left' ? 'bass' : 'treble'
+    const y = start + gap * score.sides.indexOf(side) + position(midi, clef, state.keySignature)
+    const name = getKey(midi, state.keySignature)
+    const color = state.coloredNotes ? pitchColors[name[0]] : handColor[side]
+    glyph(ctx, glyphs.noteheadBlack, cursor - 11, y, color)
   }
   ctx.restore()
-}
-
-function getItemStartEnd(state: State, item: CanvasItem): { start: number; end: number } {
-  const start = item.time * state.pps - state.viewport.start
-  const duration = item.type === 'note' ? item.duration : 100
-  const end = start + duration * state.pps
-  return { start, end }
-}
-
-function sheetNoteColor(x: number, length: number): string {
-  const black = '#000000'
-  if (x + length < 0 || x >= 0) {
-    return black
-  }
-  const ratio = Math.max((x + length) / length, 0.15) // idk why but lower causes orange
-  return pickHex('#8147EB', black, ratio)
-}
-
-function renderMidiPressedKeys(state: State, inRange: (SongNote | SongMeasure)[]): void {
-  const { ctx } = state
-  const pressed = midiState.getPressedNotes()
-  for (let note of pressed.keys()) {
-    let staff: Clef = note < getNote('C4') ? 'bass' : 'treble'
-    const inRangeNote = inRange.find(
-      (n) => n.type === 'note' && getTransposedMidi(state, n) === +note,
-    ) as SongNote | undefined
-    if (inRangeNote) {
-      staff = state.hands?.[inRangeNote.track].hand === 'right' ? 'treble' : 'bass'
-    }
-
-    if (state.game && isHitNote(state.player, inRangeNote)) {
-      return
-    }
-
-    const staffTopY = staff === 'bass' ? getBassStaffTopY(state) : getTrebleStaffTopY(state)
-    const canvasY = getNoteY(note, staff, staffTopY, state.keySignature)
-    let canvasX = getPlayNotesLineX(state) - 2
-    const key = getKey(note, state.keySignature)
-    drawMusicNote(
-      ctx,
-      canvasX,
-      canvasY,
-      state.coloredNotes ? `rgba(${getNoteColor(true, key[0])},1)` : 'red',
-    )
-
-    // Draw accidental (sharp or flat)
-    if (key.length === 2) {
-      const symbolColor = state.coloredNotes ? `rgba(${getNoteColor(true, key[0])},1)` : 'black'
-      const accidental = key[1] === '#' ? glyphs.accidentalSharp : glyphs.accidentalFlat
-      drawSymbol(ctx, accidental, canvasX - 24, canvasY, STAFF_FIVE_LINES_HEIGHT * 0.6, symbolColor)
-    }
-    if (state.noteLabels !== 'none') {
-      ctx.font = `9px ${TEXT_FONT}`
-      ctx.fillStyle = 'white'
-      const step = key[0]
-      const noteText = state.noteLabels === 'alphabetical' ? step : getFixedDoNoteFromKey(step)
-      ctx.fillText(noteText, canvasX, canvasY + 3)
-    }
-  }
-}
-
-function getTransposedMidi(state: State, note: SongNote) {
-  return transposeMidi(note.midiNote, state.transpose)
-}
-
-function fadeColorToWhite(color: string, gradient: any) {
-  gradient.addColorStop(0, `rgba(${color},0)`)
-  gradient.addColorStop(0.5, `rgba(${color},0.1)`)
-  gradient.addColorStop(0.8, `rgba(${color},0.3`)
-  gradient.addColorStop(1, `rgba(${color},1)`)
-}
-
-function getNoteColor(coloredNotes: boolean, step: string): string {
-  return coloredNotes ? coloredNotesMap[step] : colorMap.black
 }

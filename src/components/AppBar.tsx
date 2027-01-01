@@ -43,7 +43,12 @@ export default function AppBar({ actions }: { actions?: React.ReactNode }) {
         <Link
           to="/"
           aria-label="Sightread"
-          className={clsx('items-center gap-2 md:flex', actions ? 'hidden' : 'ml-10 flex md:ml-0')}
+          className={clsx(
+            'items-center gap-2 md:flex',
+            home
+              ? 'absolute left-1/2 flex -translate-x-1/2 md:static md:translate-x-0'
+              : 'ml-6 flex md:ml-0',
+          )}
         >
           <Logo height={24} width={24} />
 
@@ -76,8 +81,14 @@ export default function AppBar({ actions }: { actions?: React.ReactNode }) {
           )}
         </div>
         {actions}
-        <div className="ml-auto flex items-center gap-4 text-gray-300 md:ml-0">
-          <Button aria-label="MIDI devices" onPress={() => setMidi(true)}>
+        <div
+          className={clsx('flex items-center gap-4 text-gray-300 md:ml-0', !actions && 'ml-auto')}
+        >
+          <Button
+            className={home ? 'hidden md:block' : ''}
+            aria-label="MIDI devices"
+            onPress={() => setMidi(true)}
+          >
             <Cable size={20} />
           </Button>
           <Button

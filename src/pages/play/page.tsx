@@ -2,6 +2,7 @@ import Toast from '@/components/Toast'
 import { useSong } from '@/features/data'
 import { useSongMetadata } from '@/features/data/library'
 import midiState from '@/features/midi'
+import { usePersistedState } from '@/features/persist'
 import { requiresPermissionAtom, scanFolders } from '@/features/persist/persistence'
 import { usePlayer } from '@/features/player'
 import {
@@ -26,7 +27,7 @@ import clsx from 'clsx'
 import { useAtomValue } from 'jotai'
 import { AlertCircle, ArrowLeft, RefreshCw } from 'lucide-react'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { SettingsPanel, TopBar } from './components'
 import CountdownOverlay from './components/CountdownOverlay'
 import { MidiModal } from './components/MidiModal'
@@ -107,6 +108,8 @@ function SongNotFound({ songTitle, onGoBack }: { songTitle?: string; onGoBack: (
 }
 
 export default function PlaySongPage() {
+  const { state: routeState } = useLocation()
+  const backTo = routeState?.library?.path ?? '/library'
   const [searchParams, setSearchParams] = useSearchParams()
   const practice = searchParams.get('mode') === 'practice'
   const navigate = useNavigate()
@@ -122,7 +125,10 @@ export default function PlaySongPage() {
 
   const player = usePlayer()
   const [isMidiModalOpen, setMidiModal] = useState(false)
-  const [statsVisible, setStatsVisible] = useState(false)
+  const [announce, setAnnounce] = usePersistedState('practice.barResults', false)
+  const [runs, setRuns] = usePersistedState('practice.runResults', true)
+  const [floating, setFloating] = usePersistedState('practice.floating', false)
+  const [statsVisible, setStatsVisible] = useState(practice && floating)
 
   const [isSettingsOpen, setSettingsOpen] = useState(false)
   const playerState = usePlayerState()
@@ -401,7 +407,7 @@ export default function PlaySongPage() {
         }}
         onGoBack={() => {
           player.stop()
-          navigate('/library')
+          navigate(backTo, { state: routeState })
         }}
       />
     )
@@ -414,7 +420,7 @@ export default function PlaySongPage() {
         songTitle={songMeta?.title}
         onGoBack={() => {
           player.stop()
-          navigate('/library')
+          navigate(backTo, { state: routeState })
         }}
       />
     )
@@ -437,21 +443,27 @@ export default function PlaySongPage() {
               const params = new URLSearchParams(searchParams)
               if (practice) params.delete('mode')
               else params.set('mode', 'practice')
-              setStatsVisible(false)
-              setSearchParams(params, { replace: true })
+              setStatsVisible(!practice && floating)
+              setSearchParams(params, { replace: true, state: routeState })
             }}
             title={songMeta?.title}
             onClickBack={() => {
               player.stop()
-              navigate('/library')
+              navigate(backTo, { state: routeState })
             }}
-            onClickMidi={(e) => {
-              e.stopPropagation()
+            onClickMidi={() => {
               setMidiModal(!isMidiModalOpen)
             }}
             isSettingsOpen={isSettingsOpen}
             onToggleSettings={() => setSettingsOpen((prev) => !prev)}
-            onClickStats={() => setStatsVisible(!statsVisible)}
+            onClickStats={() => {
+              setFloating(!statsVisible)
+              setStatsVisible(!statsVisible)
+            }}
+            announce={announce}
+            runs={runs}
+            onBar={() => setAnnounce(!announce)}
+            onRun={() => setRuns(!runs)}
             statsVisible={statsVisible}
             config={songConfig}
             song={song ?? undefined}
@@ -496,6 +508,8 @@ export default function PlaySongPage() {
           <div className="site-surface bg-[var(--paper)]">
             {practice && song && (
               <PracticeProgress
+                announce={announce}
+                runs={runs}
                 song={song}
                 piece={[source, id].join('/')}
                 sessionKey={['practice', source, id, hand, transpose].join('/')}

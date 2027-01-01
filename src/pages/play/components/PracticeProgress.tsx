@@ -1,15 +1,18 @@
-import { usePersistedState } from '@/features/persist'
 import Storage from '@/features/persist/storage'
 import { usePlayer } from '@/features/player'
 import type { Song } from '@/types'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export default function PracticeProgress({
   song,
+  announce,
+  runs,
   sessionKey,
   piece,
 }: {
   song: Song
+  announce: boolean
+  runs: boolean
   sessionKey: string
   piece: string
 }) {
@@ -17,8 +20,8 @@ export default function PracticeProgress({
   const [best, setBest] = useState(() => Storage.get<Record<number, number>>(sessionKey) ?? {})
   const [bar, setBar] = useState(1)
   const [summary, setSummary] = useState('')
-  const [announce, setAnnounce] = usePersistedState('practice.barResults', true)
-  const [runs, setRuns] = usePersistedState('practice.runResults', true)
+  const preferences = useRef({ announce, runs })
+  preferences.current = { announce, runs }
   useEffect(() => {
     let hits = 0,
       total = 0
@@ -44,12 +47,12 @@ export default function PracticeProgress({
           updated: Date.now(),
         })
       }
-      const showRun = result.finished && runs && total
+      const showRun = result.finished && preferences.current.runs && total
       clearTimeout(timer)
       setSummary(
         showRun
           ? 'Run ' + Math.round((100 * hits) / total) + '%'
-          : announce && result.total
+          : preferences.current.announce && result.total
             ? 'Bar ' + result.number + ' · ' + result.accuracy + '%'
             : '',
       )
@@ -68,7 +71,7 @@ export default function PracticeProgress({
       clearInterval(id)
       clearTimeout(timer)
     }
-  }, [sessionKey, piece, player, announce, runs])
+  }, [sessionKey, piece, player])
   return (
     <section
       aria-label="Practice progress"
@@ -92,7 +95,7 @@ export default function PracticeProgress({
                   bar === m.number
                     ? '#c4b5fd'
                     : value == null
-                      ? '#444450'
+                      ? 'var(--line)'
                       : value >= 90
                         ? '#34d399'
                         : value >= 65
@@ -109,23 +112,6 @@ export default function PracticeProgress({
       >
         {summary}
       </span>
-      <details className="relative">
-        <summary className="cursor-pointer">Results</summary>
-        <div className="absolute right-0 bottom-6 z-20 grid w-48 gap-2 rounded-lg bg-zinc-800 p-4 shadow-xl">
-          <label>
-            <input
-              type="checkbox"
-              checked={announce}
-              onChange={(e) => setAnnounce(e.target.checked)}
-            />{' '}
-            After each bar
-          </label>
-          <label>
-            <input type="checkbox" checked={runs} onChange={(e) => setRuns(e.target.checked)} /> At
-            end of run
-          </label>
-        </div>
-      </details>
     </section>
   )
 }

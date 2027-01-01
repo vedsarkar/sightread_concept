@@ -2,6 +2,7 @@ import { KEY_SIGNATURE, NOTE_LABELS } from '@/features/theory'
 import { Hand, HandSettings } from '@/types'
 import { Player } from '../player'
 import { renderFallingVis } from './falling-notes'
+import type { HeroScore } from './heroRhythm'
 import { renderSheetVis } from './sheet'
 import { CanvasItem } from './utils'
 
@@ -18,6 +19,8 @@ export type GivenState = {
   hands: HandSettings
   ctx: CanvasRenderingContext2D
   items: CanvasItem[]
+  keyboardRange?: { startNote: number; endNote: number }
+  noteColor?: string
   constrictView?: boolean
   keySignature: KEY_SIGNATURE
   displayKeySignature?: KEY_SIGNATURE
@@ -29,10 +32,10 @@ export type GivenState = {
   player: Player
 }
 
-export function render(state: Readonly<GivenState>) {
+export function render(state: Readonly<GivenState>, hero?: HeroScore) {
   if (state.visualization === 'falling-notes') {
     renderFallingVis(state)
-  } else {
-    renderSheetVis(state)
+  } else if (hero) {
+    renderSheetVis(state, hero)
   }
 }

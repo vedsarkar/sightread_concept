@@ -21,9 +21,27 @@ export function getKeySignatures(): KEY_SIGNATURE[] {
 
 export type Note = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G'
 
-// TODO
-function inferKey(): KEY_SIGNATURE {
-  return 'C'
+// For untagged MIDI, prefer the simplest signature that explains the sustained pitches.
+// Major and relative minor share a key signature.
+export function inferKey(
+  notes: ReadonlyArray<{ midiNote: number; duration: number }>,
+): KEY_SIGNATURE | undefined {
+  const histogram = Array<number>(12).fill(0)
+  for (const note of notes) histogram[note.midiNote % 12] += Math.max(0.05, note.duration)
+  if (histogram.filter(Boolean).length < 5) return undefined
+  const total = histogram.reduce((a, b) => a + b, 0)
+  let best = 0,
+    signature: KEY_SIGNATURE = 'C'
+  for (let fifth = -6; fifth <= 6; fifth++) {
+    const scale = circleOfFifths(fifth)
+    const weight =
+      scale.reduce((sum, pc) => sum + histogram[pc], 0) / total - 0.008 * Math.abs(fifth)
+    if (weight > best) {
+      best = weight
+      signature = midiToSigMap[fifth]
+    }
+  }
+  return best > 0.8 ? signature : undefined
 }
 
 type KeyAlterationMap = {

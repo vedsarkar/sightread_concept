@@ -1,14 +1,16 @@
 import { Tooltip } from '@/components'
 import AppBar from '@/components/AppBar'
-import { PickInstrument } from '@/features/controls'
 import { InstrumentName } from '@/features/synth'
 import { StartRecord, StopRecord } from '@/icons'
 import clsx from 'clsx'
 import { Users } from 'lucide-react'
 import { MouseEvent } from 'react'
 import { TooltipTrigger } from 'react-aria-components'
+import SoundPicker from './SoundPicker'
 
 type TopBarProps = {
+  color: string
+  onColor: (color: string) => void
   isError: boolean
   isLoading: boolean
   isRecordingAudio: boolean
@@ -20,6 +22,8 @@ type TopBarProps = {
 }
 
 export default function TopBar({
+  color,
+  onColor,
   isError,
   isLoading,
   isRecordingAudio,
@@ -34,7 +38,7 @@ export default function TopBar({
   return (
     <AppBar
       actions={
-        <div className="ml-9 flex min-w-0 items-center gap-1 overflow-x-auto text-sm font-medium md:ml-auto md:gap-4 md:pr-5">
+        <div className="ml-auto flex min-w-0 items-center gap-1 overflow-x-auto text-sm font-medium md:ml-auto md:gap-4 md:pr-5">
           <RecordPillButton
             className="ml-auto"
             isRecording={isRecordingAudio}
@@ -47,18 +51,9 @@ export default function TopBar({
             className="flex items-center gap-2 rounded px-2 py-1 hover:bg-white/10"
           >
             <Users size={16} />
-            Jam
+            <span className="max-md:sr-only">Jam</span>
           </button>
-          <div className="flex items-center gap-1 [&_.border-zinc-700]:border-transparent [&_.border-zinc-700]:bg-transparent">
-            <span className="h-3 w-3 shrink-0 rounded-full bg-[#2878ba]" />
-            <PickInstrument
-              className="w-auto min-w-[110px] sm:min-w-[160px]"
-              isLoading={isLoading}
-              errorMessage={isError ? 'Error loading instruments' : undefined}
-              value={value}
-              onChange={onChange}
-            />
-          </div>
+          <SoundPicker {...{ color, onColor, isError, isLoading, value, onChange }} />
         </div>
       }
     />
@@ -92,7 +87,7 @@ function RecordPillButton({ isRecording, tooltip, onClick, className }: RecordPi
         ) : (
           <StartRecord size={14} className="text-red-500" />
         )}
-        <span>{isRecording ? 'Stop' : 'Record'}</span>
+        <span className="max-md:sr-only">{isRecording ? 'Stop' : 'Record'}</span>
       </button>
       <Tooltip>{tooltip}</Tooltip>
     </TooltipTrigger>
