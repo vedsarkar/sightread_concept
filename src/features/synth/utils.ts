@@ -2,13 +2,19 @@ import { isBrowser } from '@/utils'
 import { atom, getDefaultStore } from 'jotai'
 import { getOctave } from '../theory'
 
+// Extract the note -> data URI map from a MIDI.js soundfont file. Older files end the
+// object with a trailing comma; the GitHub release builds do not.
+export function parseMidiJsSoundfontJson(text: string): { [key: string]: string } {
+  let begin = text.indexOf('MIDI.Soundfont.')
+  if (begin < 0) throw Error('Invalid MIDI.js Soundfont format:')
+  begin = text.indexOf('{', begin)
+  const body = text.slice(begin, text.lastIndexOf('}') + 1).replace(/,\s*}$/, '}')
+  return JSON.parse(body)
+}
+
 // convert a MIDI.js javascript soundfont file to json
 async function parseMidiJsSoundfont(text: string): Promise<{ [key: string]: AudioBuffer }> {
-  var begin = text.indexOf('MIDI.Soundfont.')
-  if (begin < 0) throw Error('Invalid MIDI.js Soundfont format:')
-  begin = text.indexOf('=', begin) + 2
-  var end = text.lastIndexOf(',')
-  let json: { [key: string]: string } = JSON.parse(text.slice(begin, end) + '}')
+  const json = parseMidiJsSoundfontJson(text)
 
   const audioBufferPromises = Object.entries(json).map(async ([key, dataUri]) => {
     const base64 = dataUri.slice(dataUri.indexOf(',') + 1)
