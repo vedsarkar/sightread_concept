@@ -19,7 +19,7 @@ module.exports = async function hero(browser, url) {
       let colored = 0,
         ink = 0
       for (let i = 0; i < data.length; i += 4) {
-        if (data[i + 1] > 165 && data[i + 1] - data[i] > 90) colored++
+        if (data[i + 1] < 80 && Math.abs(data[i] - data[i+2]) > 18) colored++
         if (data[i + 1] < 50 && data[i + 3] === 255) ink++
       }
       return { colored, ink }
@@ -38,15 +38,16 @@ module.exports = async function hero(browser, url) {
   assert.equal(await p.locator('html').getAttribute('data-theme'), 'dark')
   assert(await canvas.evaluate(el => {
     const data = el.getContext('2d').getImageData(0, 0, el.width, el.height).data
-    let white = 0
+    let black = 0
     for (let i = 0; i < data.length; i += 4) {
-      if (data[i] === 255 && data[i+1] === 255 && data[i+2] === 255) white++
+      if (data[i] === 0 && data[i+1] === 0 && data[i+2] === 0) black++
     }
-    return data[0] < 30 && white > 200
-  }), 'Sheet Hero must use white ink on dark paper')
+    return data[0] === 121 && black > 200
+  }), 'Sheet Hero must use black ink on gray paper')
   await button('Score').click()
   const head = p.locator('[aria-label="Score"] .vf-notehead path').first()
-  assert.equal(await head.evaluate(el => getComputedStyle(el).fill), 'rgb(255, 255, 255)')
+  assert.equal(await head.evaluate(el => getComputedStyle(el).fill), 'rgb(0, 0, 0)')
+  assert.equal(await head.evaluate(el=>getComputedStyle(el.closest('[aria-label="Score"]')).backgroundColor), 'rgb(121, 121, 121)')
   await button('Sheet hero').click()
   await setting('Colored notes')
   const after = await pixels()

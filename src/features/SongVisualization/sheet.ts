@@ -12,7 +12,7 @@ import type { Clef } from '@/types'
 import type { GivenState } from './canvas-renderer'
 import { drawBrace, staffGeometry } from './grandStaff'
 import type { Attack, HeroScore, Side } from './heroRhythm'
-import { pitchColors } from './pitchPaint'
+import { darkPaper, darkPitches, pitchColors } from './pitchPaint'
 
 const handColor = { right: '#2878ba', left: '#d1642e' }
 const space = 17
@@ -65,10 +65,12 @@ function staff(
   right: number,
   ink: string,
   rule: string,
+  dark: boolean,
 ) {
   const { ctx, keySignature: key } = state
   const clef = side === 'right' ? 'treble' : 'bass'
-  const tint = handColor[side]
+  const tint = dark ? (side === 'right' ? darkPitches.G : darkPitches.D) : handColor[side]
+  const palette = dark ? darkPitches : pitchColors
   const beatX = (beat: number) => origin + beat * score.spacing
   const y = (midi: number) => top + position(midi, clef, key)
   const keyInfo = getKeyDetails(key)
@@ -109,7 +111,7 @@ function staff(
           !state.player.visualCountdown(state.time) &&
           a.beat <= now + 0.003 &&
           now < a.beat + a.length
-        const base = held || (a.beat < now && ink !== '#ffffff') ? tint : ink
+        const base = !dark && (held || a.beat < now) ? tint : ink
         const dottedValue = dotted.has(a.length)
         const duration = dottedValue ? a.length / 1.5 : a.length
         if (!a.notes.length) {
@@ -131,7 +133,7 @@ function staff(
         }
         const ys = a.notes.map((n) => y(pitch(n)))
         const stemPaint = state.coloredNotes
-          ? pitchColors[getKey((down ? Math.min : Math.max)(...a.notes.map(pitch)), key)[0]]
+          ? palette[getKey((down ? Math.min : Math.max)(...a.notes.map(pitch)), key)[0]]
           : base
         const stemTop = beamY + delta(i)
         if (duration < 4) {
@@ -194,7 +196,7 @@ function staff(
           const nx = x + (shifted ? -sign * headWidth : 0)
           const row = Math.round((ny - top) / half)
           const noteColor = state.coloredNotes
-            ? pitchColors[name[0]]
+            ? palette[name[0]]
             : state.game && isMissedNote(state.player, note)
               ? rule
               : base
@@ -244,7 +246,7 @@ function staff(
           accidentalState.set(row, actual)
           const end = beatX(a.beat + a.length) - 16
           if (end > nx + 11) {
-            ctx.globalAlpha = held ? 1 : 0.55
+            ctx.globalAlpha = held || dark ? 1 : 0.55
             stroke(ctx, nx + 10, ny, end, ny, state.coloredNotes ? noteColor : tint, held ? 6 : 2.5)
             ctx.globalAlpha = 1
           }
@@ -279,13 +281,7 @@ function staff(
           )
           if (dottedValue) dot(ctx, nx + 18, ny - (row % 2 === 0 ? half : 0), 3.2, noteColor)
           if (state.noteLabels !== 'none') {
-            ctx.fillStyle = state.coloredNotes
-              ? '#100f0f'
-              : noteColor === ink
-                ? ink === '#100f0f'
-                  ? '#fff'
-                  : '#100f0f'
-                : '#fff'
+            ctx.fillStyle = state.coloredNotes && !dark ? '#100f0f' : '#fff'
             ctx.font = 'bold 11px system-ui'
             ctx.textAlign = 'center'
             ctx.fillText(
@@ -304,9 +300,9 @@ function staff(
 export function renderSheetVis(state: GivenState, score: HeroScore) {
   const { ctx, height, windowWidth: width, player } = state
   const dark = document.documentElement.dataset.theme === 'dark'
-  const paper = dark ? '#100f0f' : '#fffcf0',
-    ink = dark ? '#ffffff' : '#100f0f',
-    rule = dark ? '#ffffff' : '#878580'
+  const paper = dark ? darkPaper : '#fffcf0',
+    ink = dark ? '#000000' : '#100f0f',
+    rule = dark ? '#000000' : '#878580'
   ctx.save()
   ctx.fillStyle = paper
   ctx.fillRect(0, 0, width, height)
@@ -337,7 +333,7 @@ export function renderSheetVis(state: GivenState, score: HeroScore) {
   )
   const origin = cursor + countWidth - score.quarter(state.time) * score.spacing
   const startX = both ? 1.5 * space : space
-  const line = dark ? '#dddddd' : '#767570'
+  const line = dark ? '#000000' : '#767570'
   for (const [i, side] of score.sides.entries()) {
     const top = start + gap * i
     ctx.lineCap = 'round'
@@ -396,12 +392,14 @@ export function renderSheetVis(state: GivenState, score: HeroScore) {
     }
   }
   for (const [index, side] of score.sides.entries())
-    staff(state, side, start + gap * index, score, origin, clip, w, ink, rule)
-  const fade = ctx.createLinearGradient(clip, 0, clip + 28, 0)
-  fade.addColorStop(0, paper)
-  fade.addColorStop(1, paper + '00')
-  ctx.fillStyle = fade
-  ctx.fillRect(clip, 0, 28, h)
+    staff(state, side, start + gap * index, score, origin, clip, w, ink, rule, dark)
+  if (!dark) {
+    const fade = ctx.createLinearGradient(clip, 0, clip + 28, 0)
+    fade.addColorStop(0, paper)
+    fade.addColorStop(1, paper + '00')
+    ctx.fillStyle = fade
+    ctx.fillRect(clip, 0, 28, h)
+  }
   ctx.restore()
   stroke(ctx, cursor, start - 20, cursor, bottom + 20, ink, 1.2)
   for (const [y, d] of [
@@ -421,7 +419,11 @@ export function renderSheetVis(state: GivenState, score: HeroScore) {
     const clef = side === 'left' ? 'bass' : 'treble'
     const y = start + gap * score.sides.indexOf(side) + position(midi, clef, state.keySignature)
     const name = getKey(midi, state.keySignature)
-    const color = state.coloredNotes ? pitchColors[name[0]] : handColor[side]
+    const color = state.coloredNotes
+      ? (dark ? darkPitches : pitchColors)[name[0]]
+      : dark
+        ? ink
+        : handColor[side]
     glyph(ctx, glyphs.noteheadBlack, cursor - 11, y, color)
   }
   ctx.restore()

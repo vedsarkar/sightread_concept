@@ -266,14 +266,10 @@ html:not([data-theme='dark']) .site-surface {
     padding: 5px 7px;
   }
 }
-/* Override only neutral engraving ink so explicit pitch colors survive theme changes. */
+.score-notation {
+  color-scheme: light;
+}
 html[data-theme='dark'] .score-notation {
-  color: #fff;
-  --staff-line: #ddd;
-}
-html[data-theme='dark'] .score-notation :is([fill="black"], [fill="#000"], [fill="#000000"]) {
-  fill: currentColor;
-}
-html[data-theme='dark'] .score-notation :is([stroke="black"], [stroke="#000"], [stroke="#000000"]) {
-  stroke: currentColor;
+  color-scheme: dark;
+  --staff-line: #000;
 }

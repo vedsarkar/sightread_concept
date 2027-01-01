@@ -61,3 +61,16 @@ test('fast passages keep two noteheads of space per sixteenth', () => {
   song.bpms[0].bpm = 160
   expect(buildHeroScore(song, hands, 'both').spacing / 4).toBeGreaterThanOrEqual(44)
 })
+
+test('dark notation has AA contrast against gray paper', async () => {
+  const { darkPaper, darkPitches } = await import('../src/features/SongVisualization/pitchPaint')
+  function luminance(hex: string) {
+    return [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
+      const c = parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) / 255
+      return sum + weight * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+    }, 0)
+  }
+  const contrast = (ink: string) => (luminance(darkPaper) + 0.05) / (luminance(ink) + 0.05)
+  expect(contrast('#000000')).toBeGreaterThanOrEqual(4.5)
+  for (const pitch of Object.values(darkPitches)) expect(contrast(pitch)).toBeGreaterThanOrEqual(3)
+})

@@ -16,7 +16,7 @@ import {
 import { usePlayer } from '../player'
 import { transposeKeySignature } from '../theory'
 import { appendBrace, staffGeometry } from './grandStaff'
-import { pitchColors } from './pitchPaint'
+import { darkPaper, darkPitches, pitchColors } from './pitchPaint'
 
 const pitches = ['c', 'c#', 'd', 'd#', 'e', 'f', 'f#', 'g', 'g#', 'a', 'a#', 'b']
 const lengths = [16, 12, 8, 6, 4, 3, 2, 1]
@@ -182,7 +182,10 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
           if (config.coloredNotes) {
             for (const tick of v.getTickables() as StaveNote[]) {
               if (tick.isRest()) continue
-              const colors = tick.getKeys().map((k) => pitchColors[k[0].toUpperCase()])
+              const colors = tick.getKeys().map((k) => {
+                const pitch = k[0].toUpperCase()
+                return `light-dark(${pitchColors[pitch]}, ${darkPitches[pitch]})`
+              })
               colors.forEach((color, j) =>
                 tick.setKeyStyle(j, { fillStyle: color, strokeStyle: color }),
               )
@@ -261,12 +264,13 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
   return (
     <div
       ref={measureRef}
-      className="absolute inset-0 overflow-hidden bg-[var(--paper)] text-black"
+      className="absolute inset-0 overflow-hidden bg-[var(--paper)] text-black dark:bg-[var(--score-paper)]"
+      style={{ '--score-paper': darkPaper } as React.CSSProperties}
       aria-label="Score"
     >
-      <div className="score-notation cursor-crosshair" ref={host} />
+      <div className="score-notation cursor-crosshair dark:relative dark:z-10" ref={host} />
       {height >= 280 && song.measures.length > count && (
-        <div className="absolute right-4 bottom-1 flex gap-3 rounded-md bg-[var(--paper)] px-2 text-sm text-[var(--ink)]">
+        <div className="absolute right-4 bottom-1 z-20 flex gap-3 rounded-md bg-[var(--paper)] px-2 text-sm text-[var(--ink)]">
           <button
             aria-label="Previous page"
             disabled={!page}
@@ -289,7 +293,7 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
         </div>
       )}
       {failed ? (
-        <p className="absolute inset-0 bg-[var(--paper)] p-6 text-[var(--ink)]">
+        <p className="absolute inset-0 z-20 bg-[var(--paper)] p-6 text-[var(--ink)]">
           Could not engrave this measure. Switch to Sheet Hero or Piano roll.
         </p>
       ) : (
