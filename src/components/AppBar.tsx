@@ -1,12 +1,12 @@
-import { usePersistedState } from '@/features/persist'
 import { LucideGithub as GitHub, Logo, Menu } from '@/icons'
 import { MidiModal } from '@/pages/play/components/MidiModal'
 import clsx from 'clsx'
 import { Cable, MessageCircle, Moon, Sun } from 'lucide-react'
-import { PropsWithChildren, useEffect, useState } from 'react'
+import { PropsWithChildren, useState } from 'react'
 import { Button, MenuItem, MenuTrigger, Menu as RacMenu, Separator } from 'react-aria-components'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Popover } from './Popover'
+import { useDarkMode } from './useDarkMode'
 
 type NavItem = { route: string; label: string }
 const navItems: NavItem[] = [
@@ -21,10 +21,7 @@ export default function AppBar({ actions }: { actions?: React.ReactNode }) {
   const home =
     ['/', '/about', '/lilypond-to-musicxml'].includes(route) || route.startsWith('/updates')
   const [midi, setMidi] = useState(false)
-  const [dark, setDark] = usePersistedState('appearance.dark', false)
-  useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  }, [dark])
+  const [dark, setDark] = useDarkMode()
 
   return (
     <div

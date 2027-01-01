@@ -187,7 +187,7 @@ export default function TimelineStrip({
               >
                 <div className="grid h-full grid-rows-[1fr_auto_1fr] justify-items-center">
                   <div className="h-full w-px bg-[var(--line)]" />
-                  <span className="px-1 text-[10px] whitespace-nowrap text-[#4b4f5b]">
+                  <span className="px-1 text-[10px] whitespace-nowrap text-[var(--secondary-ink)]">
                     {measureNumber}
                   </span>
                   <div className="h-full w-px bg-[var(--line)]" />

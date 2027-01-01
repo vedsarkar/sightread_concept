@@ -34,6 +34,20 @@ module.exports = async function hero(browser, url) {
     await p.keyboard.press('Escape')
     await p.waitForTimeout(220)
   }
+  await setting('Dark mode')
+  assert.equal(await p.locator('html').getAttribute('data-theme'), 'dark')
+  assert(await canvas.evaluate(el => {
+    const data = el.getContext('2d').getImageData(0, 0, el.width, el.height).data
+    let white = 0
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] === 255 && data[i+1] === 255 && data[i+2] === 255) white++
+    }
+    return data[0] < 30 && white > 200
+  }), 'Sheet Hero must use white ink on dark paper')
+  await button('Score').click()
+  const head = p.locator('[aria-label="Score"] .vf-notehead path').first()
+  assert.equal(await head.evaluate(el => getComputedStyle(el).fill), 'rgb(255, 255, 255)')
+  await button('Sheet hero').click()
   await setting('Colored notes')
   const after = await pixels()
   assert(after.colored > before.colored + 30, 'Colored notes need visible pitch colors')
@@ -41,6 +55,7 @@ module.exports = async function hero(browser, url) {
   await setting('Piano roll below')
   await p.locator('[aria-label="Piano roll"] canvas').waitFor()
   await p.reload()
+  assert.equal(await p.locator('html').getAttribute('data-theme'), 'dark')
   await canvas.waitFor()
   await p.locator('[aria-label="Piano roll"] canvas').waitFor()
   await p.waitForTimeout(250)
@@ -63,6 +78,9 @@ module.exports = async function hero(browser, url) {
   const fills = await score.locator('.vf-notehead path').evaluateAll(paths =>
     new Set(paths.map(path => getComputedStyle(path).fill)).size)
   assert(fills > 1, 'Score should retain distinct solid pitch colors')
+  await button('Score options').click()
+  await p.getByRole('switch', { name: 'Dark mode' }).press('Space')
+  await p.locator('html[data-theme="light"]').waitFor({ state: 'attached' })
   assert.deepEqual(errors, [])
   await p.close()
   console.log('Sheet Hero ink, pitch colors, split view, persisted preferences and playback OK')

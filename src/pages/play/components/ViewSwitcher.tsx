@@ -1,5 +1,6 @@
 import { Popover, Select } from '@/components'
 import { SelectItem } from '@/components/Select'
+import { useDarkMode } from '@/components/useDarkMode'
 import { getKeySignatures, KEY_SIGNATURE, NOTE_LABELS } from '@/features/theory'
 import { useWindowWidth } from '@/hooks'
 import { Song, SongConfig, VisualizationMode } from '@/types'
@@ -20,6 +21,7 @@ type ViewSwitcherProps = {
 }
 
 export default function ViewSwitcher({ config, song, onChange }: ViewSwitcherProps) {
+  const [dark, setDark] = useDarkMode()
   const compact = useWindowWidth() < 1024
   const { visualization, noteLabels, coloredNotes, keySignature } = config
   const modeLabel = MODES.find((m) => m.id === visualization)?.label
@@ -54,6 +56,9 @@ export default function ViewSwitcher({ config, song, onChange }: ViewSwitcherPro
                 onChange={(id) => onChange({ ...config, visualization: id as VisualizationMode })}
               />
             )}
+            <SettingRow title="Dark mode">
+              <SidebarSwitch label="Dark mode" size="sm" isSelected={dark} onChange={setDark} />
+            </SettingRow>
             {visualization !== 'falling-notes' && (
               <>
                 {visualization === 'sheet' && (

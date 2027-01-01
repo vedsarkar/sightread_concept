@@ -109,7 +109,7 @@ function staff(
           !state.player.visualCountdown(state.time) &&
           a.beat <= now + 0.003 &&
           now < a.beat + a.length
-        const base = held || a.beat < now ? tint : ink
+        const base = held || (a.beat < now && ink !== '#ffffff') ? tint : ink
         const dottedValue = dotted.has(a.length)
         const duration = dottedValue ? a.length / 1.5 : a.length
         if (!a.notes.length) {
@@ -305,8 +305,8 @@ export function renderSheetVis(state: GivenState, score: HeroScore) {
   const { ctx, height, windowWidth: width, player } = state
   const dark = document.documentElement.dataset.theme === 'dark'
   const paper = dark ? '#100f0f' : '#fffcf0',
-    ink = dark ? '#fffcf0' : '#100f0f',
-    rule = '#878580'
+    ink = dark ? '#ffffff' : '#100f0f',
+    rule = dark ? '#ffffff' : '#878580'
   ctx.save()
   ctx.fillStyle = paper
   ctx.fillRect(0, 0, width, height)
@@ -337,7 +337,7 @@ export function renderSheetVis(state: GivenState, score: HeroScore) {
   )
   const origin = cursor + countWidth - score.quarter(state.time) * score.spacing
   const startX = both ? 1.5 * space : space
-  const line = dark ? '#898882' : '#767570'
+  const line = dark ? '#dddddd' : '#767570'
   for (const [i, side] of score.sides.entries()) {
     const top = start + gap * i
     ctx.lineCap = 'round'

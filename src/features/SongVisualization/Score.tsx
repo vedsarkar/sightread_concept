@@ -113,10 +113,8 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
       renderer.resize(width, height)
       const context = renderer.getContext()
       const svg = root.querySelector('svg')!
-      if (config.coloredNotes && document.documentElement.dataset.theme === 'dark') {
-        svg.setAttribute('fill', '#fffcf0')
-        svg.setAttribute('stroke', '#fffcf0')
-      }
+      svg.setAttribute('fill', 'currentColor')
+      svg.setAttribute('stroke', 'currentColor')
       const key = transposeKeySignature(
         config.keySignature ?? song.keySignature ?? 'C',
         config.transpose ?? 0,
@@ -160,7 +158,7 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
         const top = staves[0].getYForLine(0)
         const bottom = staves[1].getYForLine(4)
         const space = staves[0].getYForLine(1) - top
-        if (!col) appendBrace(svg, x, top, bottom, space, svg.getAttribute('fill') || '#100f0f')
+        if (!col) appendBrace(svg, x, top, bottom, space, 'currentColor')
         if (col === cols - 1 || bar === song.measures.at(-1)) {
           context.save()
           context.fillRect(
@@ -205,9 +203,7 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
       for (const path of svg.querySelectorAll<SVGPathElement>('.vf-stave > path')) {
         path.style.strokeLinecap = 'round'
         path.style.strokeWidth = String(staffGeometry.line * 10)
-        path.style.stroke = config.coloredNotes
-          ? svg.getAttribute('stroke') || '#100f0f'
-          : '#686762'
+        path.style.stroke = config.coloredNotes ? 'currentColor' : 'var(--staff-line, #686762)'
       }
       setFailed(false)
     } catch (error) {
@@ -268,10 +264,7 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
       className="absolute inset-0 overflow-hidden bg-[var(--paper)] text-black"
       aria-label="Score"
     >
-      <div
-        className={config.coloredNotes ? 'cursor-crosshair' : 'cursor-crosshair dark:invert'}
-        ref={host}
-      />
+      <div className="score-notation cursor-crosshair" ref={host} />
       {height >= 280 && song.measures.length > count && (
         <div className="absolute right-4 bottom-1 flex gap-3 rounded-md bg-[var(--paper)] px-2 text-sm text-[var(--ink)]">
           <button
@@ -296,13 +289,13 @@ export default function Score({ song, config }: { song: Song; config: SongConfig
         </div>
       )}
       {failed ? (
-        <p className="absolute inset-0 bg-white p-6">
+        <p className="absolute inset-0 bg-[var(--paper)] p-6 text-[var(--ink)]">
           Could not engrave this measure. Switch to Sheet Hero or Piano roll.
         </p>
       ) : (
         <div
           ref={marker}
-          className="pointer-events-none absolute top-0 left-0 w-7 rounded-sm bg-violet-900/25"
+          className="pointer-events-none absolute top-0 left-0 w-7 rounded-sm bg-violet-900/25 dark:bg-violet-300/35"
         />
       )}
     </div>
