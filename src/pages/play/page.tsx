@@ -372,7 +372,7 @@ export default function PlaySongPage() {
         }}
         onGoBack={() => {
           player.stop()
-          navigate('/songs')
+          navigate('/library')
         }}
       />
     )
@@ -385,7 +385,7 @@ export default function PlaySongPage() {
         songTitle={songMeta?.title}
         onGoBack={() => {
           player.stop()
-          navigate('/songs')
+          navigate('/library')
         }}
       />
     )

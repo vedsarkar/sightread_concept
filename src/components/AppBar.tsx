@@ -8,7 +8,7 @@ import { Popover } from './Popover'
 
 type NavItem = { route: string; label: string }
 const navItems: NavItem[] = [
-  { route: '/songs', label: 'Learn a song' },
+  { route: '/library', label: 'Library' },
   { route: '/freeplay', label: 'Free play' },
   // TODO: launch phrases.
   // { route: '/training/phrases', label: 'Training' },
@@ -18,7 +18,7 @@ const navItems: NavItem[] = [
 export default function AppBar() {
   return (
     <div
-      className="relative flex h-[50px] min-h-[50px] flex-col justify-center bg-violet-600 shadow-sm"
+      className="relative flex h-[50px] min-h-[50px] flex-col justify-center border-b border-[#20222a] bg-[#15161b]"
       style={{
         // This is a hack that accounts for the sometimes present scrollbar.
         // The 100vw includes scrollbar and the 100% does not, so we padLeft the difference.
@@ -42,7 +42,7 @@ export default function AppBar() {
                 to={nav.route}
                 key={nav.label}
                 label={nav.label}
-                activeClassName="bg-violet-700/90 text-white"
+                activeClassName="bg-white/10 text-white"
               />
             )
           })}
@@ -76,7 +76,7 @@ function SmallWindowNav() {
       <Button aria-label="Open menu" className="inline-flex">
         <Menu height={24} width={24} className="block text-white" />
       </Button>
-      <Popover className="w-[min(90vw,360px)] rounded-2xl border border-white/10 bg-violet-900/95 p-2 shadow-xl backdrop-blur">
+      <Popover className="w-[min(90vw,360px)] rounded-2xl border border-white/10 bg-[#17161d]/95 p-2 shadow-xl backdrop-blur">
         <RacMenu className="outline-none">
           {navItems.map((nav) => {
             return (
@@ -130,7 +130,7 @@ function NavItem(
     <Link
       to={props.to}
       className={clsx(
-        'inline-flex items-center justify-center rounded-md px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-violet-700/90 active:bg-violet-800/90',
+        'inline-flex items-center justify-center rounded-md px-3 py-1.5 text-sm font-medium text-gray-300 transition-colors hover:bg-white/5 hover:text-white active:bg-white/10',
         props.className,
         currentRoute === props.to && (props.activeClassName || 'font-bold'),
       )}
@@ -149,7 +149,7 @@ function NavIconButton(
       aria-label={props.label}
       title={props.title ?? props.label}
       className={clsx(
-        'hover:text-purple-hover flex h-9 w-9 items-center justify-center rounded-md text-white transition-colors hover:bg-violet-700/90 active:bg-violet-800/90',
+        'flex h-9 w-9 items-center justify-center rounded-md text-gray-300 transition-colors hover:bg-white/5 hover:text-white active:bg-white/10',
         props.className,
       )}
     >

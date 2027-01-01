@@ -17,7 +17,7 @@ export default function Home() {
                   Plug in your keyboard and learn, right in your browser
                 </h3>
                 <div className="flex flex-wrap justify-center gap-3 md:justify-start">
-                  <Link to={'/songs'}>
+                  <Link to={'/library'}>
                     <Button className="bg-white text-gray-900 shadow-sm hover:bg-violet-100 active:bg-violet-200 active:shadow-inner">
                       Learn a song
                     </Button>
