@@ -5,10 +5,9 @@ import { Player, usePlayer } from '@/features/player'
 import { HAND_COLORS } from '@/features/SongVisualization/handColors'
 import { getDefaultSongSettings } from '@/features/SongVisualization/utils'
 import { InstrumentName } from '@/features/synth'
-import { getKeySignatures, KEY_SIGNATURE, NOTE_LABELS } from '@/features/theory'
 import { useOnUnmount } from '@/hooks'
 import { Metronome as MetronomeIcon } from '@/icons'
-import { Song, SongConfig, VisualizationMode } from '@/types'
+import { Song, SongConfig } from '@/types'
 import clsx from 'clsx'
 import { getDefaultStore, useAtomValue } from 'jotai'
 import {
@@ -19,13 +18,10 @@ import {
   Hourglass,
   Key,
   ListMusic,
-  Monitor,
   Pause,
   Play,
   Repeat,
-  SlidersHorizontal,
   Timer,
-  Type,
   Volume2,
   VolumeX,
   X,
@@ -52,8 +48,7 @@ const TRANSPOSE_OPTIONS = Array.from({ length: 25 }, (_, index) => index - 12).m
 const miniPlayer = new Player(getDefaultStore())
 
 export default function SettingsPanel(props: SidebarProps) {
-  const { left, right, visualization, waiting, noteLabels, coloredNotes, keySignature, transpose } =
-    props.config
+  const { left, right, waiting, transpose } = props.config
   const { onClose, onLoopToggled, isLooping } = props
   const player = usePlayer()
   const bpmModifier = useAtomValue(player.getBpmModifier())
@@ -121,32 +116,8 @@ export default function SettingsPanel(props: SidebarProps) {
     }
   }
 
-  const handleVisualization = (visualization: VisualizationMode) => {
-    props.onChange({ ...props.config, visualization })
-  }
-
   const handleWaiting = (waiting: boolean) => {
     props.onChange({ ...props.config, waiting })
-  }
-
-  const handleNoteLabels = (noteLabels: NOTE_LABELS) => {
-    props.onChange({ ...props.config, noteLabels })
-  }
-
-  const handleColoredNotes = () => {
-    props.onChange({ ...props.config, coloredNotes: !coloredNotes })
-  }
-
-  const handleKeySignature = (keySignature: KEY_SIGNATURE) => {
-    props.onChange({ ...props.config, keySignature })
-  }
-
-  const handleKeySignatureSelection = (key: string) => {
-    if (key === 'unknown') {
-      props.onChange({ ...props.config, keySignature: undefined })
-      return
-    }
-    handleKeySignature(key as KEY_SIGNATURE)
   }
 
   const toggleMetronome = (next: boolean) => {
@@ -416,62 +387,6 @@ export default function SettingsPanel(props: SidebarProps) {
           </SettingRow>
         </Section>
 
-        <Section title="Display" icon={<SlidersHorizontal className="h-4 w-4 text-violet-300" />}>
-          <SettingRow icon={<Monitor className="h-4 w-4" />} title="Visualizer">
-            <Select
-              aria-label="Visualizer"
-              className="w-32"
-              size="md"
-              selectedKey={visualization}
-              onSelectionChange={(key) => handleVisualization(key as VisualizationMode)}
-              items={[
-                { id: 'falling-notes', name: 'Falling notes' },
-                { id: 'sheet', name: 'Sheet hero (beta)' },
-              ]}
-            >
-              {(item) => <SelectItem>{item.name}</SelectItem>}
-            </Select>
-          </SettingRow>
-          {visualization === 'sheet' && (
-            <div className="ml-2 flex flex-col gap-3 border-l border-[#2b2a33] pl-9">
-              <SettingRow title="Colored notes" subtitle="Identify notes easier">
-                <SidebarSwitch isSelected={coloredNotes} onChange={handleColoredNotes} />
-              </SettingRow>
-              <SettingRow title="Key signature" subtitle="Affects sharps/flats display">
-                <Select
-                  aria-label="Key signature"
-                  className="w-16"
-                  size="sm"
-                  selectedKey={keySignature ?? props.song?.keySignature ?? 'unknown'}
-                  onSelectionChange={(key) => handleKeySignatureSelection(key as string)}
-                  items={[
-                    { id: 'unknown', name: 'Unknown' },
-                    ...getKeySignatures().map((keySig) => ({ id: keySig, name: keySig })),
-                  ]}
-                >
-                  {(item) => <SelectItem>{item.name}</SelectItem>}
-                </Select>
-              </SettingRow>
-            </div>
-          )}
-          <SettingRow icon={<Type className="h-4 w-4" />} title="Note labels">
-            <Select
-              aria-label="Note labels"
-              className="w-32"
-              size="md"
-              selectedKey={noteLabels}
-              onSelectionChange={(key) => handleNoteLabels(key as NOTE_LABELS)}
-              items={[
-                { id: 'none', name: 'None' },
-                { id: 'alphabetical', name: 'Alphabetical' },
-                { id: 'fixed-do', name: 'Fixed Do' },
-              ]}
-            >
-              {(item) => <SelectItem>{item.name}</SelectItem>}
-            </Select>
-          </SettingRow>
-        </Section>
-
         <Section
           title="Tracks"
           icon={<ListMusic className="h-4 w-4 text-violet-300" />}
@@ -621,7 +536,7 @@ type SettingRowProps = PropsWithChildren<{
   titleClassName?: string
 }>
 
-function SettingRow({ icon, title, subtitle, titleClassName, children }: SettingRowProps) {
+export function SettingRow({ icon, title, subtitle, titleClassName, children }: SettingRowProps) {
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="flex items-center gap-3">
@@ -646,7 +561,7 @@ type SidebarSwitchProps = {
   size?: 'sm' | 'md'
 }
 
-function SidebarSwitch({ isSelected, onChange, size = 'md' }: SidebarSwitchProps) {
+export function SidebarSwitch({ isSelected, onChange, size = 'md' }: SidebarSwitchProps) {
   const trackClass = size === 'sm' ? 'h-5 w-9' : 'h-6 w-11'
   const thumbClass = size === 'sm' ? 'h-4 w-4' : 'h-5 w-5'
   const translateClass = size === 'sm' ? 'translate-x-4' : 'translate-x-5'
@@ -686,7 +601,7 @@ type SegmentedToggleProps = {
   className?: string
 }
 
-function SegmentedToggle({ value, options, onChange, className }: SegmentedToggleProps) {
+export function SegmentedToggle({ value, options, onChange, className }: SegmentedToggleProps) {
   const activeIndex = Math.max(
     0,
     options.findIndex((option) => option.id === value),

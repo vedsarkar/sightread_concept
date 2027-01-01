@@ -1,8 +1,10 @@
 import { Tooltip } from '@/components'
 import { ArrowLeft, BarChart2, KeyboardMusic, Settings } from '@/icons'
+import { Song, SongConfig } from '@/types'
 import clsx from 'clsx'
 import React, { MouseEvent, PropsWithChildren } from 'react'
 import { Button, TooltipTrigger } from 'react-aria-components'
+import ViewSwitcher from './ViewSwitcher'
 
 type TopBarProps = {
   title?: string
@@ -13,6 +15,9 @@ type TopBarProps = {
   statsVisible: boolean
   isSettingsOpen: boolean
   onToggleSettings: () => void
+  config: SongConfig
+  song?: Song
+  onChangeConfig: (config: SongConfig) => void
 }
 
 export default function TopBar({
@@ -24,6 +29,9 @@ export default function TopBar({
   onClickStats,
   isSettingsOpen,
   onToggleSettings,
+  config,
+  song,
+  onChangeConfig,
 }: TopBarProps) {
   return (
     <div className="relative z-10 h-14 w-screen border-b border-[#20222a] bg-[#15161b] px-4">
@@ -47,6 +55,9 @@ export default function TopBar({
               </span>
             )}
           </div>
+        </div>
+        <div className="absolute left-1/2 -translate-x-1/2">
+          <ViewSwitcher config={config} song={song} onChange={onChangeConfig} />
         </div>
         <div className="flex items-center gap-4 md:gap-8">
           <ButtonWithTooltip

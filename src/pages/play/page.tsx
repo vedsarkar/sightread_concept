@@ -414,6 +414,9 @@ export default function PlaySongPage() {
             onToggleSettings={() => setSettingsOpen((prev) => !prev)}
             onClickStats={() => setStatsVisible(!statsVisible)}
             statsVisible={statsVisible}
+            config={songConfig}
+            song={song ?? undefined}
+            onChangeConfig={setSongConfig}
           />
         )}
         <div

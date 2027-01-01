@@ -36,11 +36,13 @@ export function Layout({ children }: { children: React.ReactNode }) {
         />
 
         {/* Favicons */}
-        <link rel="icon" href="/favicon.ico" />
-        <link rel="apple-touch-icon" href="/favicon.ico" />
+        <link rel="icon" href={`${import.meta.env.BASE_URL}favicon.ico`} />
+        <link rel="apple-touch-icon" href={`${import.meta.env.BASE_URL}favicon.ico`} />
 
         {/* Global Site Tag (gtag.js) - Google Analytics */}
-        <script defer src={`https://www.googletagmanager.com/gtag/js?id=${GA_TRACKING_ID}`} />
+        {GA_TRACKING_ID && (
+          <script defer src={`https://www.googletagmanager.com/gtag/js?id=${GA_TRACKING_ID}`} />
+        )}
         <script
           dangerouslySetInnerHTML={{
             __html: `
